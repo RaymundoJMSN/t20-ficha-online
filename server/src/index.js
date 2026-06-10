@@ -7,6 +7,14 @@ import { createApp } from './app.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+if (!process.env.SYNC_SECRET) {
+  console.error('SYNC_SECRET não definido — recusando iniciar. Configure o .env.');
+  process.exit(1);
+}
+
+const parsedPort = Number.parseInt(process.env.PORT ?? '', 10);
+const port = Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 8731;
+
 const db = createDb(process.env.DB_PATH || path.join(__dirname, '..', 'data.sqlite'));
 const app = createApp({
   db,
@@ -16,7 +24,6 @@ const app = createApp({
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
-const port = Number(process.env.PORT || 8731);
 app.listen(port, () => {
   console.log(`t20-ficha-online | serviço ouvindo na porta ${port}`);
 });

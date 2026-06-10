@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { createDb } from '../src/db.js';
@@ -12,8 +12,9 @@ function makeApp() {
 }
 
 describe('POST /api/sync', () => {
-  let app;
-  beforeEach(() => { ({ app } = makeApp()); });
+  let app, db;
+  beforeEach(() => { ({ app, db } = makeApp()); });
+  afterEach(() => { db.close(); });
 
   it('rejeita sem segredo (401)', async () => {
     await request(app)
@@ -49,8 +50,9 @@ describe('POST /api/sync', () => {
 });
 
 describe('GET /api/characters/:id', () => {
-  let app;
-  beforeEach(() => { ({ app } = makeApp()); });
+  let app, db;
+  beforeEach(() => { ({ app, db } = makeApp()); });
+  afterEach(() => { db.close(); });
 
   it('retorna 404 para id desconhecido', async () => {
     await request(app).get('/api/characters/nope').expect(404);
@@ -86,5 +88,6 @@ describe('CORS', () => {
       .set('Access-Control-Request-Headers', 'x-sync-secret,content-type')
       .expect(204)
       .expect('access-control-allow-origin', 'https://foundry.raynathus.com.br');
+    db.close();
   });
 });

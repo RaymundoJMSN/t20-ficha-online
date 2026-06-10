@@ -39,6 +39,5 @@ export function createDb(path = ':memory:') {
       };
     },
     close() { sqlite.close(); },
-    raw: sqlite,
   };
 }
