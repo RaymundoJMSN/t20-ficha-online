@@ -74,3 +74,17 @@ describe('GET /api/characters/:id', () => {
       });
   });
 });
+
+describe('CORS', () => {
+  it('reflete a origem permitida no preflight OPTIONS', async () => {
+    const db = createDb(':memory:');
+    const app = createApp({ db, syncSecret: SECRET, allowedOrigin: 'https://foundry.raynathus.com.br' });
+    await request(app)
+      .options('/api/sync')
+      .set('Origin', 'https://foundry.raynathus.com.br')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'x-sync-secret,content-type')
+      .expect(204)
+      .expect('access-control-allow-origin', 'https://foundry.raynathus.com.br');
+  });
+});
