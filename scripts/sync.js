@@ -32,7 +32,11 @@ export async function captureActorSheetHTML(actor) {
         for (const a of [...this.attributes]) if (a.name.startsWith('on')) this.removeAttribute(a.name);
       });
       $inner.find('a').removeAttr('href');
-      return $inner[0].outerHTML;
+      // Monta o wrapper com as classes REAIS do sheet (inclui o tipo + 'tabbed' quando for o caso)
+      // + as classes de janela/tema do Foundry v13 (window-app, themed, theme-light) que definem
+      // os tokens de cor/tamanho. Sem isso o CSS do sistema não casa e as cores/tamanhos saem errados.
+      const cls = [...new Set(['app', 'window-app', ...(sheet.options?.classes ?? []), 'themed', 'theme-light'])].join(' ');
+      return `<div class="${cls}"><section class="window-content">${$inner[0].outerHTML}</section></div>`;
   } catch (err) {
     console.error('t20-ficha-online | captureActorSheetHTML falhou', err);
     return null;

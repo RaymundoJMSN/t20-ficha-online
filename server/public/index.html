@@ -38,11 +38,28 @@
       '/sheet-mobile.css',
     ];
 
-    function buildDoc(type, html) {
+    // Fontes que o Foundry cria via JS (CONFIG.fontDefinitions) — recriadas como @font-face.
+    // Arquivos servidos pelo proxy /fonts (Caddy -> Foundry). [family, caminho, peso]
+    const FONTS = [
+      ['Signika', 'signika/signika-light.woff2', 300],
+      ['Signika', 'signika/signika-regular.woff2', 400],
+      ['Signika', 'signika/signika-medium.woff2', 500],
+      ['Signika', 'signika/signika-semibold.woff2', 600],
+      ['Signika', 'signika/signika-bold.woff2', 700],
+      ['Modesto Condensed', 'modesto-condensed/modesto-condensed.woff2', 400],
+      ['Modesto Condensed', 'modesto-condensed/modesto-condensed-bold.woff2', 700],
+      ['Amiri', 'amiri/amiri-regular.woff2', 400],
+      ['Amiri', 'amiri/amiri-bold.woff2', 700],
+      ['Bruno Ace', 'bruno-ace/bruno-ace.woff2', 400],
+    ];
+
+    function buildDoc(html) {
       const links = SHEET_CSS.map((h) => `<link rel="stylesheet" href="${ORIGIN}${h}">`).join('');
-      // wrapper usa `app` (sheet é ApplicationV1) — NÃO `application` (v2), senão o tema v2
-      // sobrepõe o fundo `.app{background:url(assets/side-bar.png)}` do sistema.
+      const fontFaces = FONTS.map(([fam, path, w]) =>
+        `@font-face{font-family:'${fam}';src:url(${ORIGIN}/fonts/${path}) format('woff2');font-weight:${w};font-display:swap}`
+      ).join('');
       const css = `body{margin:0}`
+        + fontFaces
         + `.app.tormenta20.sheet.actor{width:900px;max-width:100%;margin:0 auto}`
         + `.app.tormenta20.sheet.actor .window-content{background-image:url(${ORIGIN}/ui/parchment.jpg)}`
         + `.window-content input,.window-content select,.window-content textarea,.window-content button{pointer-events:none}`
@@ -53,11 +70,12 @@
         + `.window-content .editor-edit,.window-content .config-button,`
         + `.window-content .effect-control[data-action="create"],.window-content .effect-control[data-action="delete"],`
         + `.window-content .effect-control[data-action="edit"]{display:none !important}`;
+      // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
+      // > .window-content) vindo da captura.
       return `<!doctype html><html lang="pt-br"><head><meta charset="utf-8">`
         + `<meta name="viewport" content="width=device-width, initial-scale=1">`
         + `<base href="${ORIGIN}/">${links}<style>${css}</style>`
-        + `</head><body><div class="app tormenta20 sheet actor ${type}">`
-        + `<section class="window-content">${html}</section></div></body></html>`;
+        + `</head><body>${html}</body></html>`;
     }
 
     function wireTabs() {
@@ -91,9 +109,8 @@
         if (!res.ok) { statusEl.textContent = `Erro ${res.status}.`; return; }
         const json = await res.json();
         if (json.html) {
-          const type = (json.data && json.data.type) || 'character';
           frame.addEventListener('load', wireTabs, { once: true });
-          frame.srcdoc = buildDoc(type, json.html);
+          frame.srcdoc = buildDoc(json.html);
           statusEl.style.display = 'none';
           frame.style.display = 'block';
         } else {
