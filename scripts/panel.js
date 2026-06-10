@@ -10,6 +10,7 @@ function isPlayerOwned(actor) {
 
 export class PanelApp extends HandlebarsApplicationMixin(ApplicationV2) {
   showAll = false;
+  #searchQuery = '';
 
   static DEFAULT_OPTIONS = {
     id: 't20-ficha-online-panel',
@@ -60,8 +61,9 @@ export class PanelApp extends HandlebarsApplicationMixin(ApplicationV2) {
     super._onRender?.(context, options);
     const input = this.element.querySelector('.t20fo-search');
     if (!input) return;
-    input.addEventListener('input', (ev) => {
-      const q = ev.target.value.trim().toLowerCase();
+    const apply = () => {
+      this.#searchQuery = input.value;
+      const q = input.value.trim().toLowerCase();
       for (const row of this.element.querySelectorAll('.t20fo-row')) {
         const name = (row.dataset.name ?? '').toLowerCase();
         row.hidden = q !== '' && !name.includes(q);
@@ -70,7 +72,10 @@ export class PanelApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const anyVisible = [...group.querySelectorAll('.t20fo-row')].some((r) => !r.hidden);
         group.hidden = !anyVisible;
       }
-    });
+    };
+    input.value = this.#searchQuery;
+    input.addEventListener('input', apply);
+    apply();
   }
 
   /** @this {PanelApp} */
