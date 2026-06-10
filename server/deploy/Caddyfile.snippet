@@ -1,0 +1,6 @@
+# Adicionar ao Caddyfile do PC (ao lado do bloco foundry.raynathus.com.br).
+# Recarregar Caddy depois: caddy reload  (ou o comando do seu service).
+t20.raynathus.com.br {
+	encode gzip
+	reverse_proxy localhost:8731
+}
