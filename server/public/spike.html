@@ -12,8 +12,24 @@
     body { margin: 0; }
     #ctl { padding: 8px; background:#222; color:#eee; font-family: system-ui; }
     #ctl textarea { width: 100%; height: 90px; }
-    .application.tormenta20.sheet.actor { width: 900px; max-width: 100%; margin: 0 auto; }
+    .app.tormenta20.sheet.actor { width: 900px; max-width: 100%; margin: 0 auto; }
     .window-content input, .window-content select, .window-content textarea, .window-content button { pointer-events: none; }
+    /* descrições de itens injetadas na captura: sempre visíveis */
+    .window-content .item .item-summary { display: block !important; }
+    /* esconde controles de edição (read-only) */
+    .window-content .item-control.item-create,
+    .window-content .item-control.item-delete,
+    .window-content .item-control.item-edit,
+    .window-content .item-dialog,
+    .window-content .skill-create,
+    .window-content .skill-delete,
+    .window-content .add-raca,
+    .window-content .add-classe,
+    .window-content .editor-edit,
+    .window-content .config-button,
+    .window-content .effect-control[data-action="create"],
+    .window-content .effect-control[data-action="delete"],
+    .window-content .effect-control[data-action="edit"] { display: none !important; }
   </style>
 </head>
 <body>
@@ -33,7 +49,7 @@
       const type = document.getElementById('type').value;
       const html = document.getElementById('src').value;
       document.getElementById('mount').innerHTML =
-        `<div class="application tormenta20 sheet actor ${type}"><section class="window-content">${html}</section></div>`;
+        `<div class="app tormenta20 sheet actor ${type}"><section class="window-content">${html}</section></div>`;
       const root = document.querySelector('#mount .window-content');
       for (const nav of root.querySelectorAll('.tabs')) {
         nav.addEventListener('click', (ev) => {

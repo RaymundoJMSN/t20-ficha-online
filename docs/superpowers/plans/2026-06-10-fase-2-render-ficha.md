@@ -408,6 +408,20 @@ export async function captureActorSheetHTML(actor) {
     try {
       const data = await sheet.getData();
       const $inner = await sheet._renderInner(data);
+      // Injeta descrições dos itens (o Foundry as carrega sob demanda via JS; não vêm no HTML estático).
+      $inner.find('[data-item-id]').each(function () {
+        try {
+          const item = actor.items.get(this.getAttribute('data-item-id'));
+          let raw = item?.system?.description?.value;
+          if (!raw || this.querySelector(':scope > .item-summary')) return;
+          raw = raw.replace(/@UUID\[[^\]]+\]\{([^}]+)\}/g, '$1').replace(/@UUID\[[^\]]+\]/g, '');
+          const div = document.createElement('div');
+          div.className = 'item-summary';
+          div.innerHTML = raw;
+          this.classList.add('expanded');
+          this.appendChild(div);
+        } catch (e) { console.warn('t20-ficha-online | descrição de item falhou', e); }
+      });
       $inner.find('.secret').remove();
       $inner.find('*').each(function () {
         for (const a of [...this.attributes]) if (a.name.startsWith('on')) this.removeAttribute(a.name);
@@ -517,12 +531,22 @@ git commit -m "feat(module): capture rendered sheet html (secrets stripped) into
 
     function buildDoc(type, html) {
       const links = SHEET_CSS.map((h) => `<link rel="stylesheet" href="${ORIGIN}${h}">`).join('');
+      // wrapper usa `app` (sheet é ApplicationV1) — NÃO `application` (v2), senão o tema v2
+      // sobrepõe o fundo `.app{background:url(assets/side-bar.png)}` do sistema.
+      const css = `body{margin:0}`
+        + `.app.tormenta20.sheet.actor{width:900px;max-width:100%;margin:0 auto}`
+        + `.window-content input,.window-content select,.window-content textarea,.window-content button{pointer-events:none}`
+        + `.window-content .item .item-summary{display:block !important}`
+        + `.window-content .item-control.item-create,.window-content .item-control.item-delete,`
+        + `.window-content .item-control.item-edit,.window-content .item-dialog,.window-content .skill-create,`
+        + `.window-content .skill-delete,.window-content .add-raca,.window-content .add-classe,`
+        + `.window-content .editor-edit,.window-content .config-button,`
+        + `.window-content .effect-control[data-action="create"],.window-content .effect-control[data-action="delete"],`
+        + `.window-content .effect-control[data-action="edit"]{display:none !important}`;
       return `<!doctype html><html lang="pt-br"><head><meta charset="utf-8">`
         + `<meta name="viewport" content="width=device-width, initial-scale=1">`
-        + `<base href="${ORIGIN}/">${links}`
-        + `<style>body{margin:0}.application.tormenta20.sheet.actor{width:900px;max-width:100%;margin:0 auto}`
-        + `.window-content input,.window-content select,.window-content textarea,.window-content button{pointer-events:none}</style>`
-        + `</head><body><div class="application tormenta20 sheet actor ${type}">`
+        + `<base href="${ORIGIN}/">${links}<style>${css}</style>`
+        + `</head><body><div class="app tormenta20 sheet actor ${type}">`
         + `<section class="window-content">${html}</section></div></body></html>`;
     }
 
