@@ -1,0 +1,26 @@
+/* Camada mobile do T20 Ficha Online — carregada por último, sobrescreve o CSS do sistema.
+   Somente leitura: foco em legibilidade e reflow, não em ergonomia de edição. */
+@media (max-width: 768px) {
+  .application.tormenta20.sheet.actor {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  /* empilha linhas que no desktop são flex horizontais */
+  .window-content .flexrow {
+    flex-direction: column !important;
+  }
+  /* barra de abas rolável horizontalmente em vez de quebrar */
+  .window-content .tabs,
+  .window-content nav.sheet-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  /* alvos de toque maiores nas abas */
+  .window-content .tabs [data-tab],
+  .window-content nav.sheet-tabs [data-tab] {
+    padding: 6px 10px;
+    white-space: nowrap;
+  }
+  /* evita estouro horizontal de grids/imagens */
+  .window-content img { max-width: 100%; height: auto; }
+}
