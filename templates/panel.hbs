@@ -1,22 +1,34 @@
 <div class="t20fo-panel">
-  <p class="t20fo-hint">Marque os personagens dos jogadores. Cada um recebe um link próprio (somente leitura).</p>
-  <ol class="t20fo-list">
-    {{#each actors}}
-    <li class="t20fo-row" data-actor-id="{{this.id}}">
-      <span class="t20fo-name">{{this.name}}</span>
-      <label class="t20fo-pub">
-        <input type="checkbox" data-action="toggle" data-actor-id="{{this.id}}" {{#if this.published}}checked{{/if}} />
-        Publicado
-      </label>
-      {{#if this.published}}
-      <span class="t20fo-actions">
-        <button type="button" data-action="copy" data-link="{{this.link}}"><i class="fas fa-copy"></i> Copiar link</button>
-        <button type="button" data-action="revoke" data-actor-id="{{this.id}}"><i class="fas fa-ban"></i> Revogar</button>
-      </span>
-      {{/if}}
-    </li>
-    {{else}}
-    <li class="t20fo-empty">Nenhum personagem (tipo "character") encontrado.</li>
-    {{/each}}
-  </ol>
+  <p class="t20fo-hint">Personagens com dono jogador. Cada um recebe um link próprio (somente leitura).</p>
+  <div class="t20fo-controls">
+    <input type="search" class="t20fo-search" placeholder="Buscar por nome…" />
+    <label class="t20fo-showall">
+      <input type="checkbox" data-action="toggleAll" {{#if showAll}}checked{{/if}} />
+      Mostrar todos
+    </label>
+  </div>
+  {{#each groups}}
+  <section class="t20fo-group">
+    <h3 class="t20fo-folder">{{this.folder}}</h3>
+    <ol class="t20fo-list">
+      {{#each this.actors}}
+      <li class="t20fo-row" data-actor-id="{{this.id}}" data-name="{{this.name}}">
+        <span class="t20fo-name">{{this.name}}</span>
+        <label class="t20fo-pub">
+          <input type="checkbox" data-action="toggle" data-actor-id="{{this.id}}" {{#if this.published}}checked{{/if}} />
+          Publicado
+        </label>
+        {{#if this.published}}
+        <span class="t20fo-actions">
+          <button type="button" data-action="copy" data-link="{{this.link}}"><i class="fas fa-copy"></i> Copiar link</button>
+          <button type="button" data-action="revoke" data-actor-id="{{this.id}}"><i class="fas fa-ban"></i> Revogar</button>
+        </span>
+        {{/if}}
+      </li>
+      {{/each}}
+    </ol>
+  </section>
+  {{else}}
+  <p class="t20fo-empty">Nenhum personagem com dono jogador. Marque "Mostrar todos" para ver todos os personagens.</p>
+  {{/each}}
 </div>
