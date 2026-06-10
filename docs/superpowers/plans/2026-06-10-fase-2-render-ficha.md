@@ -403,11 +403,12 @@ Adicione a função de captura e torne `buildSnapshot` async com captura injetá
  */
 export async function captureActorSheetHTML(actor) {
   try {
-    const SheetClass = actor.sheet?.constructor ?? actor._getSheetClass();
-    const sheet = new SheetClass(actor, { editable: false });
-    try {
-      const data = await sheet.getData();
-      const $inner = await sheet._renderInner(data);
+    // Reusa a sheet real do ator — NÃO cria nova instância nem dá close (isso quebrava a
+    // ficha aberta no Foundry). _renderInner devolve um fragmento solto, não toca na janela.
+    const sheet = actor.sheet;
+    if (!sheet) return null;
+    const data = await sheet.getData();
+    const $inner = await sheet._renderInner(data);
       // Injeta descrições dos itens (o Foundry as carrega sob demanda via JS; não vêm no HTML estático).
       $inner.find('[data-item-id]').each(function () {
         try {
@@ -429,9 +430,6 @@ export async function captureActorSheetHTML(actor) {
       });
       $inner.find('a').removeAttr('href');
       return $inner[0].outerHTML;
-    } finally {
-      await sheet.close({ force: true }).catch(() => {});
-    }
   } catch (err) {
     console.error('t20-ficha-online | captureActorSheetHTML falhou', err);
     return null;

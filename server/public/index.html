@@ -65,15 +65,21 @@
       if (!doc) return;
       const root = doc.querySelector('.window-content');
       if (!root) return;
+      function activate(nav, name) {
+        nav.querySelectorAll('[data-tab]').forEach((i) => i.classList.toggle('active', i.dataset.tab === name));
+        root.querySelectorAll('.tab[data-tab]').forEach((p) => p.classList.toggle('active', p.dataset.tab === name));
+      }
       for (const nav of root.querySelectorAll('.tabs')) {
         nav.addEventListener('click', (ev) => {
           const item = ev.target.closest('[data-tab]');
           if (!item) return;
-          const name = item.dataset.tab;
-          nav.querySelectorAll('[data-tab]').forEach((i) => i.classList.toggle('active', i.dataset.tab === name));
-          root.querySelectorAll('.tab[data-tab]').forEach((p) => p.classList.toggle('active', p.dataset.tab === name));
+          activate(nav, item.dataset.tab);
         });
       }
+      // Por padrão abre na primeira aba (Detalhes).
+      const firstNav = root.querySelector('.tabs');
+      const firstItem = firstNav && firstNav.querySelector('[data-tab]');
+      if (firstItem) activate(firstNav, firstItem.dataset.tab);
     }
 
     async function load() {
