@@ -58,7 +58,7 @@ Responsabilidades:
 - Create: `package.json` (root — só tooling de teste)
 - Create: `server/package.json` (deps de runtime do serviço)
 
-**Por quê dois `package.json`:** o Vitest precisa rodar a partir do root para descobrir os testes do serviço (`server/test/`) **e** do módulo (`scripts/test/`) — ambos abaixo do root. As deps de runtime do serviço (express, better-sqlite3) ficam isoladas em `server/`. A resolução de módulos do Node sobe diretórios, então testes no root acham `vitest`/`supertest` (root) e o código do serviço acha `better-sqlite3` (server).
+**Por quê dois `package.json`:** o Vitest precisa rodar a partir do root para descobrir os testes do serviço (`server/test/`) **e** do módulo (`scripts/test/`) — ambos abaixo do root. As deps de runtime do serviço (express, cors, dotenv) ficam isoladas em `server/`. A resolução de módulos do Node sobe diretórios, então testes no root acham `vitest`/`supertest` (root) e o código do serviço acha `express` (server). O banco usa `node:sqlite` (embutido no Node 24+), sem dependência nativa.
 
 - [ ] **Step 1: Criar `.gitignore`**
 
@@ -106,7 +106,6 @@ node_modules/
     "start": "node src/index.js"
   },
   "dependencies": {
-    "better-sqlite3": "^11.8.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2"
@@ -121,7 +120,7 @@ Run:
 npm install
 cd server && npm install
 ```
-Expected: cria `node_modules` no root (vitest, supertest) e `server/node_modules` (express, better-sqlite3, etc.) sem erros. (better-sqlite3 compila binário nativo — requer toolchain de build do Node no Windows; se falhar, instalar "Desktop development with C++" via Visual Studio Build Tools.)
+Expected: cria `node_modules` no root (vitest, supertest) e `server/node_modules` (express, cors, dotenv) sem erros. O banco usa `node:sqlite` (embutido no Node 24+) — nenhuma compilação nativa.
 
 - [ ] **Step 5: Commit**
 
@@ -180,11 +179,11 @@ Expected: FAIL — `Cannot find module '../src/db.js'`.
 - [ ] **Step 3: Implementar `server/src/db.js`**
 
 ```js
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 
 export function createDb(path = ':memory:') {
-  const sqlite = new Database(path);
-  sqlite.pragma('journal_mode = WAL');
+  const sqlite = new DatabaseSync(path);
+  sqlite.exec('PRAGMA journal_mode = WAL');
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS characters (
       id TEXT PRIMARY KEY,
@@ -196,7 +195,7 @@ export function createDb(path = ':memory:') {
 
   const upsertStmt = sqlite.prepare(`
     INSERT INTO characters (id, name, data, updated_at)
-    VALUES (@id, @name, @data, @updated_at)
+    VALUES (?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       name = excluded.name,
       data = excluded.data,
@@ -208,7 +207,7 @@ export function createDb(path = ':memory:') {
 
   return {
     upsertCharacter({ id, name, data, updatedAt }) {
-      upsertStmt.run({ id, name, data: JSON.stringify(data), updated_at: updatedAt });
+      upsertStmt.run(id, name, JSON.stringify(data), updatedAt);
     },
     getCharacter(id) {
       const row = getStmt.get(id);
@@ -225,6 +224,8 @@ export function createDb(path = ':memory:') {
   };
 }
 ```
+
+**Nota:** `node:sqlite` é experimental no Node 24 e emite um `ExperimentalWarning` no stderr ao importar — esperado, não é erro. Retorna linhas como objetos simples; `get()` devolve `undefined` quando não há linha (tratado pelo `if (!row)`).
 
 - [ ] **Step 4: Rodar o teste e confirmar que passa**
 
