@@ -21,7 +21,7 @@ describe('pushSnapshot', () => {
 
   it('faz POST para /api/sync com segredo e corpo', async () => {
     const fetchImpl = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
-    await pushSnapshot(snapshot, {
+    const result = await pushSnapshot(snapshot, {
       serviceUrl: 'https://t20.raynathus.com.br/',
       secret: 's3cr3t',
       fetchImpl,
@@ -31,7 +31,9 @@ describe('pushSnapshot', () => {
     expect(url).toBe('https://t20.raynathus.com.br/api/sync');
     expect(opts.method).toBe('POST');
     expect(opts.headers['x-sync-secret']).toBe('s3cr3t');
+    expect(opts.headers['Content-Type']).toBe('application/json');
     expect(JSON.parse(opts.body)).toEqual(snapshot);
+    expect(result).toEqual({ ok: true });
   });
 
   it('lança erro quando a resposta não é ok', async () => {

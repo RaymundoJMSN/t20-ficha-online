@@ -32,7 +32,10 @@ Hooks.once('init', () => {
 });
 
 async function syncActor(actor) {
-  if (!actor) throw new Error('Ator inválido para sincronização.');
+  if (!actor) {
+    ui.notifications?.warn('T20 Ficha Online: ator inválido.');
+    return;
+  }
   const serviceUrl = game.settings.get(MODULE_ID, 'serviceUrl');
   const secret = game.settings.get(MODULE_ID, 'syncSecret');
   if (!serviceUrl || !secret) {
@@ -48,6 +51,7 @@ async function syncActor(actor) {
 
 Hooks.once('ready', async () => {
   const mod = game.modules.get(MODULE_ID);
+  // Defensivo: o módulo está ativo neste hook, mas guardamos contra edge cases.
   if (mod) mod.api = { syncActor };
 
   const testActorId = game.settings.get(MODULE_ID, 'testActorId');
