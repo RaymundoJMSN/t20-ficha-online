@@ -1,8 +1,50 @@
-export function buildSnapshot(actor) {
+/**
+ * Captura o HTML renderizado da sheet do ator (ApplicationV1) sem abrir janela.
+ * Tira blocos secretos do GM e neutraliza handlers/links. Foundry v13 + tormenta20.
+ * @returns {Promise<string|null>}
+ */
+export async function captureActorSheetHTML(actor) {
+  try {
+    const SheetClass = actor.sheet?.constructor ?? actor._getSheetClass();
+    const sheet = new SheetClass(actor, { editable: false });
+    try {
+      const data = await sheet.getData();
+      const $inner = await sheet._renderInner(data);
+      // Injeta descrições dos itens (o Foundry as carrega sob demanda via JS; não vêm no HTML estático).
+      $inner.find('[data-item-id]').each(function () {
+        try {
+          const item = actor.items.get(this.getAttribute('data-item-id'));
+          let raw = item?.system?.description?.value;
+          if (!raw || this.querySelector(':scope > .item-summary')) return;
+          raw = raw.replace(/@UUID\[[^\]]+\]\{([^}]+)\}/g, '$1').replace(/@UUID\[[^\]]+\]/g, '');
+          const div = document.createElement('div');
+          div.className = 'item-summary';
+          div.innerHTML = raw;
+          this.classList.add('expanded');
+          this.appendChild(div);
+        } catch (e) { console.warn('t20-ficha-online | descrição de item falhou', e); }
+      });
+      $inner.find('.secret').remove();
+      $inner.find('*').each(function () {
+        for (const a of [...this.attributes]) if (a.name.startsWith('on')) this.removeAttribute(a.name);
+      });
+      $inner.find('a').removeAttr('href');
+      return $inner[0].outerHTML;
+    } finally {
+      await sheet.close({ force: true }).catch(() => {});
+    }
+  } catch (err) {
+    console.error('t20-ficha-online | captureActorSheetHTML falhou', err);
+    return null;
+  }
+}
+
+export async function buildSnapshot(actor, captureFn = captureActorSheetHTML) {
   return {
     characterId: actor.id,
     name: actor.name,
     data: actor.toObject(),
+    html: await captureFn(actor),
   };
 }
 

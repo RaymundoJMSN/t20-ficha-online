@@ -2,17 +2,21 @@ import { describe, it, expect, vi } from 'vitest';
 import { buildSnapshot, pushSnapshot } from '../sync.js';
 
 describe('buildSnapshot', () => {
-  it('extrai id, name e data do ator', () => {
-    const actor = {
-      id: 'a1',
-      name: 'Arsenal',
-      toObject: () => ({ type: 'character', system: { lvl: 3 } }),
-    };
-    expect(buildSnapshot(actor)).toEqual({
+  it('extrai id, name, data e html (captura injetada)', async () => {
+    const actor = { id: 'a1', name: 'Arsenal', toObject: () => ({ type: 'character', system: { lvl: 3 } }) };
+    const captureFn = async () => '<form>html</form>';
+    expect(await buildSnapshot(actor, captureFn)).toEqual({
       characterId: 'a1',
       name: 'Arsenal',
       data: { type: 'character', system: { lvl: 3 } },
+      html: '<form>html</form>',
     });
+  });
+
+  it('html fica null se a captura falhar', async () => {
+    const actor = { id: 'a1', name: 'Arsenal', toObject: () => ({}) };
+    const captureFn = async () => null;
+    expect((await buildSnapshot(actor, captureFn)).html).toBeNull();
   });
 });
 
