@@ -1,4 +1,5 @@
-import { buildSnapshot, pushSnapshot } from './sync.js';
+import { syncActor, syncIfPublished, isPublished } from './publish.js';
+import { PanelApp } from './panel.js';
 
 const MODULE_ID = 't20-ficha-online';
 
@@ -21,51 +22,53 @@ Hooks.once('init', () => {
     default: '',
   });
 
-  game.settings.register(MODULE_ID, 'testActorId', {
-    name: '[Fase 0] ID do ator de teste',
-    hint: 'Ator sincronizado automaticamente ao carregar o mundo (prova de fluxo).',
-    scope: 'world',
-    config: true,
-    type: String,
-    default: '',
+  game.settings.registerMenu(MODULE_ID, 'panelMenu', {
+    name: 'Fichas publicadas',
+    label: 'Gerenciar fichas publicadas',
+    hint: 'Publicar/despublicar atores, copiar o link mágico e revogar.',
+    icon: 'fas fa-id-card',
+    type: PanelApp,
+    restricted: true,
   });
+
+  foundry.applications.handlebars.loadTemplates([
+    'modules/t20-ficha-online/templates/panel.hbs',
+  ]);
 });
 
-async function syncActor(actor) {
-  if (!actor) {
-    ui.notifications?.warn('T20 Ficha Online: ator inválido.');
-    return;
-  }
-  const serviceUrl = game.settings.get(MODULE_ID, 'serviceUrl');
-  const secret = game.settings.get(MODULE_ID, 'syncSecret');
-  if (!serviceUrl || !secret) {
-    ui.notifications?.warn('T20 Ficha Online: configure URL do serviço e segredo.');
-    return;
-  }
-  const snapshot = buildSnapshot(actor);
-  const result = await pushSnapshot(snapshot, { serviceUrl, secret });
-  ui.notifications?.info(`Ficha "${actor.name}" sincronizada.`);
-  console.log(`${MODULE_ID} | sincronizado`, snapshot.characterId);
-  return result;
+function actorFromItem(item) {
+  const parent = item?.parent;
+  return parent?.documentName === 'Actor' ? parent : null;
 }
+
+function actorFromEffect(effect) {
+  const parent = effect?.parent;
+  if (!parent) return null;
+  if (parent.documentName === 'Actor') return parent;
+  if (parent.documentName === 'Item' && parent.parent?.documentName === 'Actor') return parent.parent;
+  return null;
+}
+
+Hooks.on('updateActor', (actor) => syncIfPublished(actor));
+Hooks.on('createItem', (item) => { const a = actorFromItem(item); if (a) syncIfPublished(a); });
+Hooks.on('updateItem', (item) => { const a = actorFromItem(item); if (a) syncIfPublished(a); });
+Hooks.on('deleteItem', (item) => { const a = actorFromItem(item); if (a) syncIfPublished(a); });
+Hooks.on('createActiveEffect', (effect) => { const a = actorFromEffect(effect); if (a) syncIfPublished(a); });
+Hooks.on('updateActiveEffect', (effect) => { const a = actorFromEffect(effect); if (a) syncIfPublished(a); });
+Hooks.on('deleteActiveEffect', (effect) => { const a = actorFromEffect(effect); if (a) syncIfPublished(a); });
 
 Hooks.once('ready', async () => {
   const mod = game.modules.get(MODULE_ID);
-  // Defensivo: o módulo está ativo neste hook, mas guardamos contra edge cases.
-  if (mod) mod.api = { syncActor };
+  if (mod) mod.api = { syncActor, openPanel: () => new PanelApp().render(true) };
 
-  const testActorId = game.settings.get(MODULE_ID, 'testActorId');
-  if (testActorId) {
-    const actor = game.actors.get(testActorId);
-    if (!actor) {
-      console.warn(`${MODULE_ID} | ator de teste ${testActorId} não encontrado`);
-      return;
-    }
+  if (!game.user?.isGM) return;
+  const published = game.actors.filter((a) => isPublished(a));
+  for (const actor of published) {
     try {
       await syncActor(actor);
-    } catch (e) {
-      console.error(`${MODULE_ID} | sync inicial falhou`, e);
-      ui.notifications?.error('T20 Ficha Online: sync inicial falhou (ver console).');
+    } catch (err) {
+      console.error(`${MODULE_ID} | re-sync inicial falhou para ${actor.id}`, err);
     }
   }
+  if (published.length) console.log(`${MODULE_ID} | re-sincronizados ${published.length} ator(es) publicado(s)`);
 });
