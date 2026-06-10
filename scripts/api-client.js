@@ -18,6 +18,7 @@ export async function revokePlayer(characterId, { serviceUrl, secret, fetchImpl 
     headers: { 'x-sync-secret': secret },
   });
   if (!res.ok) throw new Error(`revokePlayer falhou: ${res.status}`);
+  if (res.status === 204) return {};
   return res.json();
 }
 

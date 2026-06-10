@@ -1,4 +1,4 @@
-import { syncActor, syncIfPublished, isPublished } from './publish.js';
+import { syncActor, syncIfPublished, isPublished, forgetActor } from './publish.js';
 import { PanelApp } from './panel.js';
 
 const MODULE_ID = 't20-ficha-online';
@@ -56,6 +56,7 @@ Hooks.on('deleteItem', (item) => { const a = actorFromItem(item); if (a) syncIfP
 Hooks.on('createActiveEffect', (effect) => { const a = actorFromEffect(effect); if (a) syncIfPublished(a); });
 Hooks.on('updateActiveEffect', (effect) => { const a = actorFromEffect(effect); if (a) syncIfPublished(a); });
 Hooks.on('deleteActiveEffect', (effect) => { const a = actorFromEffect(effect); if (a) syncIfPublished(a); });
+Hooks.on('deleteActor', (actor) => forgetActor(actor.id));
 
 Hooks.once('ready', async () => {
   const mod = game.modules.get(MODULE_ID);
