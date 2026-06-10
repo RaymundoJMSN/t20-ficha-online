@@ -79,6 +79,21 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
     }
   });
 
+  app.delete('/api/players/:characterId', (req, res) => {
+    const secret = req.get('x-sync-secret');
+    if (!safeCompare(syncSecret, secret)) {
+      return res.status(401).json({ error: 'invalid secret' });
+    }
+    try {
+      db.revokePlayer(req.params.characterId);
+      db.deleteCharacter(req.params.characterId);
+      return res.json({ ok: true });
+    } catch (err) {
+      console.error('deletePlayer failed', err);
+      return res.status(500).json({ error: 'internal error' });
+    }
+  });
+
   app.get('/api/sheet', (req, res) => {
     const token = getBearerToken(req);
     if (!token) return res.status(401).json({ error: 'missing token' });

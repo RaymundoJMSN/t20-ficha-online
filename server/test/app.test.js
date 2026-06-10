@@ -171,6 +171,32 @@ describe('GET /api/sheet', () => {
   });
 });
 
+describe('DELETE /api/players/:characterId', () => {
+  function appWith(makeToken) {
+    const db = createDb(':memory:');
+    const app = createApp({ db, syncSecret: SECRET, allowedOrigin: '*', makeToken });
+    return { app, db };
+  }
+
+  it('rejeita sem segredo (401)', async () => {
+    const { app } = appWith(() => 'tok-1');
+    await request(app).delete('/api/players/a1').expect(401);
+  });
+
+  it('revoga o token e apaga o snapshot', async () => {
+    const { app } = appWith(() => 'tok-1');
+    const token = (await request(app).post('/api/players').set('x-sync-secret', SECRET).send({ characterId: 'a1', name: 'Arsenal' })).body.token;
+    await request(app).post('/api/sync').set('x-sync-secret', SECRET).send({ characterId: 'a1', name: 'Arsenal', data: { lvl: 3 } }).expect(200);
+
+    await request(app).delete('/api/players/a1').set('x-sync-secret', SECRET).expect(200).expect((res) => {
+      expect(res.body.ok).toBe(true);
+    });
+
+    // token morto
+    await request(app).get('/api/sheet').set('Authorization', `Bearer ${token}`).expect(401);
+  });
+});
+
 describe('CORS', () => {
   it('reflete a origem permitida no preflight OPTIONS', async () => {
     const db = createDb(':memory:');
