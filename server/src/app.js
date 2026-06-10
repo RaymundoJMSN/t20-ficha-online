@@ -1,6 +1,6 @@
 import express from 'express';
 import cors from 'cors';
-import { timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual, randomBytes } from 'node:crypto';
 
 function safeCompare(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length === 0 || b.length === 0) {
@@ -12,7 +12,17 @@ function safeCompare(a, b) {
   return timingSafeEqual(ba, bb);
 }
 
-export function createApp({ db, syncSecret, allowedOrigin }) {
+function defaultMakeToken() {
+  return randomBytes(32).toString('hex');
+}
+
+function getBearerToken(req) {
+  const header = req.get('authorization') ?? '';
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  return match ? match[1] : null;
+}
+
+export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMakeToken }) {
   const app = express();
   app.use(cors({ origin: allowedOrigin || true }));
   app.use(express.json({ limit: '5mb' }));
@@ -42,6 +52,29 @@ export function createApp({ db, syncSecret, allowedOrigin }) {
       return res.json(character);
     } catch (err) {
       console.error('getCharacter failed', err);
+      return res.status(500).json({ error: 'internal error' });
+    }
+  });
+
+  app.post('/api/players', (req, res) => {
+    const secret = req.get('x-sync-secret');
+    if (!safeCompare(syncSecret, secret)) {
+      return res.status(401).json({ error: 'invalid secret' });
+    }
+    const { characterId, name } = req.body ?? {};
+    if (!characterId || !name) {
+      return res.status(400).json({ error: 'missing fields' });
+    }
+    try {
+      const existing = db.getPlayerByCharacterId(characterId);
+      if (existing && !existing.revoked) {
+        return res.json({ characterId, name: existing.name, token: existing.token });
+      }
+      const token = makeToken();
+      db.upsertPlayer({ characterId, name, token, createdAt: Date.now() });
+      return res.json({ characterId, name, token });
+    } catch (err) {
+      console.error('createPlayer failed', err);
       return res.status(500).json({ error: 'internal error' });
     }
   });

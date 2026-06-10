@@ -77,6 +77,44 @@ describe('GET /api/characters/:id', () => {
   });
 });
 
+describe('POST /api/players', () => {
+  function appWith(makeToken) {
+    const db = createDb(':memory:');
+    const app = createApp({ db, syncSecret: SECRET, allowedOrigin: '*', makeToken });
+    return { app, db };
+  }
+
+  it('rejeita sem segredo (401)', async () => {
+    const { app } = appWith(() => 'tok');
+    await request(app).post('/api/players').send({ characterId: 'a1', name: 'Arsenal' }).expect(401);
+  });
+
+  it('rejeita corpo incompleto (400)', async () => {
+    const { app } = appWith(() => 'tok');
+    await request(app).post('/api/players').set('x-sync-secret', SECRET).send({ name: 'Arsenal' }).expect(400);
+  });
+
+  it('cria player e retorna token', async () => {
+    const { app } = appWith(() => 'tok-1');
+    await request(app)
+      .post('/api/players').set('x-sync-secret', SECRET)
+      .send({ characterId: 'a1', name: 'Arsenal' })
+      .expect(200)
+      .expect((res) => {
+        expect(res.body).toEqual({ characterId: 'a1', name: 'Arsenal', token: 'tok-1' });
+      });
+  });
+
+  it('é idempotente: 2ª chamada no mesmo character devolve o MESMO token', async () => {
+    let n = 0;
+    const { app } = appWith(() => `tok-${++n}`);
+    const first = await request(app).post('/api/players').set('x-sync-secret', SECRET).send({ characterId: 'a1', name: 'Arsenal' });
+    const second = await request(app).post('/api/players').set('x-sync-secret', SECRET).send({ characterId: 'a1', name: 'Arsenal' });
+    expect(first.body.token).toBe('tok-1');
+    expect(second.body.token).toBe('tok-1');
+  });
+});
+
 describe('CORS', () => {
   it('reflete a origem permitida no preflight OPTIONS', async () => {
     const db = createDb(':memory:');
