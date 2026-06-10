@@ -8,9 +8,11 @@ export function createDb(path = ':memory:') {
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       data TEXT NOT NULL,
+      html TEXT,
       updated_at INTEGER NOT NULL
     );
   `);
+  try { sqlite.exec('ALTER TABLE characters ADD COLUMN html TEXT'); } catch { /* coluna já existe */ }
 
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS players (
@@ -23,15 +25,16 @@ export function createDb(path = ':memory:') {
   `);
 
   const upsertStmt = sqlite.prepare(`
-    INSERT INTO characters (id, name, data, updated_at)
-    VALUES (?, ?, ?, ?)
+    INSERT INTO characters (id, name, data, html, updated_at)
+    VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       name = excluded.name,
       data = excluded.data,
+      html = excluded.html,
       updated_at = excluded.updated_at;
   `);
   const getStmt = sqlite.prepare(
-    `SELECT id, name, data, updated_at FROM characters WHERE id = ?`
+    `SELECT id, name, data, html, updated_at FROM characters WHERE id = ?`
   );
 
   const upsertPlayerStmt = sqlite.prepare(`
@@ -63,8 +66,8 @@ export function createDb(path = ':memory:') {
   }
 
   return {
-    upsertCharacter({ id, name, data, updatedAt }) {
-      upsertStmt.run(id, name, JSON.stringify(data), updatedAt);
+    upsertCharacter({ id, name, data, html = null, updatedAt }) {
+      upsertStmt.run(id, name, JSON.stringify(data), html, updatedAt);
     },
     getCharacter(id) {
       const row = getStmt.get(id);
@@ -73,6 +76,7 @@ export function createDb(path = ':memory:') {
         id: row.id,
         name: row.name,
         data: JSON.parse(row.data),
+        html: row.html ?? null,
         updatedAt: row.updated_at,
       };
     },

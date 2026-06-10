@@ -11,9 +11,9 @@ describe('createDb', () => {
   });
 
   it('insere e lê um personagem', () => {
-    db.upsertCharacter({ id: 'a1', name: 'Arsenal', data: { lvl: 3 }, updatedAt: 1000 });
+    db.upsertCharacter({ id: 'a1', name: 'Arsenal', data: { lvl: 3 }, html: '<form>x</form>', updatedAt: 1000 });
     expect(db.getCharacter('a1')).toEqual({
-      id: 'a1', name: 'Arsenal', data: { lvl: 3 }, updatedAt: 1000,
+      id: 'a1', name: 'Arsenal', data: { lvl: 3 }, html: '<form>x</form>', updatedAt: 1000,
     });
   });
 
@@ -21,8 +21,13 @@ describe('createDb', () => {
     db.upsertCharacter({ id: 'a1', name: 'Arsenal', data: { lvl: 3 }, updatedAt: 1000 });
     db.upsertCharacter({ id: 'a1', name: 'Arsenal', data: { lvl: 4 }, updatedAt: 2000 });
     expect(db.getCharacter('a1')).toEqual({
-      id: 'a1', name: 'Arsenal', data: { lvl: 4 }, updatedAt: 2000,
+      id: 'a1', name: 'Arsenal', data: { lvl: 4 }, html: null, updatedAt: 2000,
     });
+  });
+
+  it('html é null quando não enviado', () => {
+    db.upsertCharacter({ id: 'a2', name: 'Bardo', data: {}, updatedAt: 1 });
+    expect(db.getCharacter('a2').html).toBeNull();
   });
 });
 
