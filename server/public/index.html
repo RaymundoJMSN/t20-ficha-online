@@ -46,6 +46,51 @@
       ['Bruno Ace', 'bruno-ace/bruno-ace.woff2', 400],
     ];
 
+    // CSS de módulos que o Foundry importa em layer(modules) — replicado pra cascade idêntica.
+    // (@import inexistente é ignorado pelo CSS; o proxy do Caddy serve /modules/*.)
+    const MODULE_CSS = [
+      'modules/lib-wrapper/lib-wrapper.css',
+      'modules/portal-lib/styles/module.css',
+      'modules/tagger/dist/tagger.css',
+      'modules/_chatcommands/styles/chatcommands.css',
+      'modules/aeris-cinematic-bars/assets/main.css',
+      'modules/aeris-core/assets/main.css',
+      'modules/always-hp-t20/css/alwayshp.css',
+      'modules/autoanimations/dist/autoanimations.css',
+      'modules/avclient-livekit/css/avclient-livekit.css',
+      'modules/chat-images/chat-images.css',
+      'modules/combat-tracker-dock/styles/module.css',
+      'modules/data-inspector/data-inspector.css',
+      'modules/dice-calculator/styles/dice-calculator.css',
+      'modules/dice-so-nice/css/style.css',
+      'modules/dice-so-nice/css/select2.css',
+      'modules/fa-battlemaps/styles/main.css',
+      'modules/filepicker-plus/styles/module.css',
+      'modules/find-the-culprit/styles/find-the-culprit.css',
+      'modules/fxmaster/css/fxmaster.css',
+      'modules/healthEstimate/styles/healthEstimate.css',
+      'modules/healthEstimate/lib/spectrum.min.css',
+      'modules/hover-distance/styles/module.css',
+      'modules/image-context/styles/module.css',
+      'modules/item-piles/dist/item-piles.css',
+      'modules/journal-page-popout/styles/module.css',
+      'modules/media-optimizer/styles/module.css',
+      'modules/monks-active-tiles/css/monks-active-tiles.css',
+      'modules/monks-player-settings/css/monks-player-settings.css',
+      'modules/monks-scene-navigation/css/monks-scene-navigation.css',
+      'modules/multi-token-edit/styles/slider.css',
+      'modules/multi-token-edit/styles/general.css',
+      'modules/permission_viewer/styles/ownership_viewer.css',
+      'modules/ripper-premium-dice/styles/module.css',
+      'modules/ripper-premium-dice-ea/styles/module.css',
+      'modules/sequencer/dist/sequencer.css',
+      'modules/t20-zaperas-automations/styles/module.css',
+      'modules/table-safety/scripts/module.css',
+      'modules/touch-vtt/dist/touch-vtt.css',
+      'modules/vtta-tokenizer/css/default.css',
+      'modules/vtta-tokenizer/css/tokenizer.css',
+    ];
+
     function buildDoc(html) {
       const fontFaces = FONTS.map(([fam, path, w]) =>
         `@font-face{font-family:'${fam}';src:url(${ORIGIN}/fonts/${path}) format('woff2');font-weight:${w};font-display:swap}`
@@ -55,7 +100,8 @@
       // (@layer statement + @import precisam vir antes de qualquer regra neste <style>.)
       const layered = `@layer reset, variables, elements, blocks, applications, compatibility, layouts, system, modules, exceptions;`
         + `@import url("${ORIGIN}/fonts/fontawesome/css/all.min.css") layer(variables);`
-        + `@import url("${ORIGIN}/systems/tormenta20/tormenta20.css") layer(system);`;
+        + `@import url("${ORIGIN}/systems/tormenta20/tormenta20.css") layer(system);`
+        + MODULE_CSS.map((p) => `@import url("${ORIGIN}/${p}") layer(modules);`).join('');
       // Nossos ajustes ficam SEM layer (vencem todas as camadas).
       const overrides = fontFaces
         + `body{margin:0}`
