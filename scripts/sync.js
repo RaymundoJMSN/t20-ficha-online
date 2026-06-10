@@ -4,6 +4,7 @@
  * @returns {Promise<string|null>}
  */
 export async function captureActorSheetHTML(actor) {
+  let host = null;
   try {
     // Reusa a sheet real do ator — NÃO cria nova instância nem dá close (isso quebrava a
     // ficha aberta no Foundry, mexendo em actor.apps / hooks de close). _renderInner devolve
@@ -32,14 +33,28 @@ export async function captureActorSheetHTML(actor) {
         for (const a of [...this.attributes]) if (a.name.startsWith('on')) this.removeAttribute(a.name);
       });
       $inner.find('a').removeAttr('href');
-      // Monta o wrapper com as classes REAIS do sheet (inclui o tipo + 'tabbed' quando for o caso)
-      // + as classes de janela/tema do Foundry v13 (window-app, themed, theme-light) que definem
-      // os tokens de cor/tamanho. Sem isso o CSS do sistema não casa e as cores/tamanhos saem errados.
+      // Wrapper com as classes REAIS do sheet (app/window-app/<tipo>/tabbed/themed/theme-light).
       const cls = [...new Set(['app', 'window-app', ...(sheet.options?.classes ?? []), 'themed', 'theme-light'])].join(' ');
-      return `<div class="${cls}"><section class="window-content">${$inner[0].outerHTML}</section></div>`;
+      // Anexa fora da tela (no contexto/classes certos) para LER o getComputedStyle e CONGELAR a
+      // tipografia inline. Assim o viewer mostra fonte/tamanho/cor EXATOS do Foundry, sem depender de
+      // reproduzir a cascade @layer/módulos/settings lá fora. O layout continua vindo do CSS.
+      host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-99999px;top:0;width:900px;pointer-events:none;visibility:hidden';
+      host.innerHTML = `<div class="${cls}"><section class="window-content">${$inner[0].outerHTML}</section></div>`;
+      document.body.appendChild(host);
+      const TYPO = ['font-family', 'font-size', 'font-weight', 'font-style', 'color', 'line-height', 'text-align', 'text-transform', 'letter-spacing'];
+      for (const el of host.querySelectorAll('.window-content *')) {
+        const c = getComputedStyle(el);
+        let s = '';
+        for (const p of TYPO) { const v = c.getPropertyValue(p); if (v) s += `${p}:${v};`; }
+        if (s) el.setAttribute('style', (el.getAttribute('style') || '') + s);
+      }
+      return host.firstElementChild.outerHTML;
   } catch (err) {
     console.error('t20-ficha-online | captureActorSheetHTML falhou', err);
     return null;
+  } finally {
+    if (host && host.parentNode) host.parentNode.removeChild(host);
   }
 }
 
