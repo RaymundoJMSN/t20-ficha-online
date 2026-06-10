@@ -25,3 +25,46 @@ describe('createDb', () => {
     });
   });
 });
+
+describe('players', () => {
+  let db;
+  beforeEach(() => { db = createDb(':memory:'); });
+  afterEach(() => { db.close(); });
+
+  it('retorna null para token/character desconhecidos', () => {
+    expect(db.getPlayerByCharacterId('nope')).toBeNull();
+    expect(db.getActivePlayerByToken('nope')).toBeNull();
+  });
+
+  it('cria e lê um player por character e por token', () => {
+    db.upsertPlayer({ characterId: 'a1', name: 'Arsenal', token: 't1', createdAt: 1000 });
+    expect(db.getPlayerByCharacterId('a1')).toEqual({
+      characterId: 'a1', name: 'Arsenal', token: 't1', createdAt: 1000, revoked: false,
+    });
+    expect(db.getActivePlayerByToken('t1')).toEqual({
+      characterId: 'a1', name: 'Arsenal', token: 't1', createdAt: 1000, revoked: false,
+    });
+  });
+
+  it('revoga: token deixa de resolver, flag vira true', () => {
+    db.upsertPlayer({ characterId: 'a1', name: 'Arsenal', token: 't1', createdAt: 1000 });
+    db.revokePlayer('a1');
+    expect(db.getActivePlayerByToken('t1')).toBeNull();
+    expect(db.getPlayerByCharacterId('a1').revoked).toBe(true);
+  });
+
+  it('re-publicar (upsert) reativa com token novo e mata o token antigo', () => {
+    db.upsertPlayer({ characterId: 'a1', name: 'Arsenal', token: 't1', createdAt: 1000 });
+    db.revokePlayer('a1');
+    db.upsertPlayer({ characterId: 'a1', name: 'Arsenal', token: 't2', createdAt: 2000 });
+    expect(db.getActivePlayerByToken('t1')).toBeNull();
+    expect(db.getActivePlayerByToken('t2')).not.toBeNull();
+    expect(db.getPlayerByCharacterId('a1').revoked).toBe(false);
+  });
+
+  it('deleteCharacter remove o snapshot', () => {
+    db.upsertCharacter({ id: 'a1', name: 'Arsenal', data: { lvl: 1 }, updatedAt: 1 });
+    db.deleteCharacter('a1');
+    expect(db.getCharacter('a1')).toBeNull();
+  });
+});
