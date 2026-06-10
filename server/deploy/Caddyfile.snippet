@@ -1,6 +1,21 @@
 # Adicionar ao Caddyfile do PC (ao lado do bloco foundry.raynathus.com.br).
 # Recarregar Caddy depois: caddy reload  (ou o comando do seu service).
+# Os assets (/systems, /css, /icons, /fonts, /tokenizer, ...) são proxyados pro Foundry
+# (localhost:30000), que os serve estaticamente sem auth. Resto vai pro serviço Node (8731).
 t20.raynathus.com.br {
-	encode gzip
-	reverse_proxy localhost:8731
+	encode gzip zstd
+
+	@foundry_assets path /systems/* /modules/* /worlds/* /tokenizer/* /icons/* /css/* /fonts/* /ui/* /sounds/* /scripts/*
+	handle @foundry_assets {
+		header Cache-Control "public, max-age=2592000"
+		reverse_proxy 127.0.0.1:30000 {
+			header_up Host {host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8731
+	}
 }

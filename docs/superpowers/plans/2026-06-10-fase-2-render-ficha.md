@@ -123,7 +123,6 @@ git commit -m "docs(deploy): caddy proxies foundry asset prefixes for rendered s
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <base href="https://t20.raynathus.com.br/" />
   <title>Spike — Ficha T20</title>
-  <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/foundry2.css" />
   <link rel="stylesheet" href="/fonts/fontawesome/css/all.min.css" />
   <link rel="stylesheet" href="/systems/tormenta20/tormenta20.css" />
@@ -510,7 +509,6 @@ git commit -m "feat(module): capture rendered sheet html (secrets stripped) into
     const token = localStorage.getItem(STORAGE_KEY);
 
     const SHEET_CSS = [
-      '/css/style.css',
       '/css/foundry2.css',
       '/fonts/fontawesome/css/all.min.css',
       '/systems/tormenta20/tormenta20.css',
