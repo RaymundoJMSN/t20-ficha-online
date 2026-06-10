@@ -31,13 +31,6 @@
     }
     const token = localStorage.getItem(STORAGE_KEY);
 
-    const SHEET_CSS = [
-      '/css/foundry2.css',
-      '/fonts/fontawesome/css/all.min.css',
-      '/systems/tormenta20/tormenta20.css',
-      '/sheet-mobile.css',
-    ];
-
     // Fontes que o Foundry cria via JS (CONFIG.fontDefinitions) — recriadas como @font-face.
     // Arquivos servidos pelo proxy /fonts (Caddy -> Foundry). [family, caminho, peso]
     const FONTS = [
@@ -54,12 +47,18 @@
     ];
 
     function buildDoc(html) {
-      const links = SHEET_CSS.map((h) => `<link rel="stylesheet" href="${ORIGIN}${h}">`).join('');
       const fontFaces = FONTS.map(([fam, path, w]) =>
         `@font-face{font-family:'${fam}';src:url(${ORIGIN}/fonts/${path}) format('woff2');font-weight:${w};font-display:swap}`
       ).join('');
-      const css = `body{margin:0}`
-        + fontFaces
+      // Replica a cascade EXATA do Foundry v13: foundry2.css declara a ordem das @layer; o
+      // sistema entra em layer(system) e o FontAwesome em layer(variables), igual o Foundry injeta.
+      // (@layer statement + @import precisam vir antes de qualquer regra neste <style>.)
+      const layered = `@layer reset, variables, elements, blocks, applications, compatibility, layouts, system, modules, exceptions;`
+        + `@import url("${ORIGIN}/fonts/fontawesome/css/all.min.css") layer(variables);`
+        + `@import url("${ORIGIN}/systems/tormenta20/tormenta20.css") layer(system);`;
+      // Nossos ajustes ficam SEM layer (vencem todas as camadas).
+      const overrides = fontFaces
+        + `body{margin:0}`
         + `.app.tormenta20.sheet.actor{width:900px;max-width:100%;margin:0 auto}`
         + `.app.tormenta20.sheet.actor .window-content{background-image:url(${ORIGIN}/ui/parchment.jpg)}`
         + `.window-content input,.window-content select,.window-content textarea,.window-content button{pointer-events:none}`
@@ -74,7 +73,11 @@
       // > .window-content) vindo da captura.
       return `<!doctype html><html lang="pt-br"><head><meta charset="utf-8">`
         + `<meta name="viewport" content="width=device-width, initial-scale=1">`
-        + `<base href="${ORIGIN}/">${links}<style>${css}</style>`
+        + `<base href="${ORIGIN}/">`
+        + `<link rel="stylesheet" href="${ORIGIN}/css/foundry2.css">`
+        + `<style>${layered}</style>`
+        + `<style>${overrides}</style>`
+        + `<link rel="stylesheet" href="${ORIGIN}/sheet-mobile.css">`
         + `</head><body>${html}</body></html>`;
     }
 
