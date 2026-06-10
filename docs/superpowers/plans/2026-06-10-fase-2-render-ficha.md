@@ -624,7 +624,7 @@ git commit -m "feat(viewer): render real sheet html in sandboxed iframe with tab
 /* Camada mobile do T20 Ficha Online — carregada por último, sobrescreve o CSS do sistema.
    Somente leitura: foco em legibilidade e reflow, não em ergonomia de edição. */
 @media (max-width: 768px) {
-  .application.tormenta20.sheet.actor {
+  .app.tormenta20.sheet.actor {
     width: 100% !important;
     max-width: 100% !important;
   }
