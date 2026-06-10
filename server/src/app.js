@@ -45,17 +45,6 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
     }
   });
 
-  app.get('/api/characters/:id', (req, res) => {
-    try {
-      const character = db.getCharacter(req.params.id);
-      if (!character) return res.status(404).json({ error: 'not found' });
-      return res.json(character);
-    } catch (err) {
-      console.error('getCharacter failed', err);
-      return res.status(500).json({ error: 'internal error' });
-    }
-  });
-
   app.post('/api/players', (req, res) => {
     const secret = req.get('x-sync-secret');
     if (!safeCompare(syncSecret, secret)) {

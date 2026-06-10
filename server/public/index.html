@@ -3,34 +3,59 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>T20 Ficha Online — Fase 0</title>
+  <title>T20 Ficha Online</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 1rem; background: #1b1b1b; color: #eee; }
-    input, button { font-size: 1rem; padding: .4rem; }
     pre { background: #111; padding: 1rem; overflow: auto; border-radius: 6px; }
+    .msg { background: #2a2a2a; padding: 1rem; border-radius: 6px; }
   </style>
 </head>
 <body>
-  <h1>T20 Ficha Online — Fase 0</h1>
-  <p>Cole o ID do ator e clique em Buscar (prova de fluxo; JSON cru).</p>
-  <input id="cid" placeholder="ID do ator" size="30" />
-  <button id="go">Buscar</button>
-  <pre id="out">—</pre>
+  <h1>T20 Ficha Online</h1>
+  <div id="status" class="msg">Carregando…</div>
+  <pre id="out" hidden></pre>
   <script>
+    const STORAGE_KEY = 't20-token';
+    const statusEl = document.getElementById('status');
     const out = document.getElementById('out');
-    document.getElementById('go').addEventListener('click', async () => {
-      const id = document.getElementById('cid').value.trim();
-      if (!id) return;
-      out.textContent = 'carregando...';
-      try {
-        const res = await fetch(`/api/characters/${encodeURIComponent(id)}`);
-        if (!res.ok) { out.textContent = `erro ${res.status}`; return; }
-        const json = await res.json();
-        out.textContent = JSON.stringify(json, null, 2);
-      } catch (e) {
-        out.textContent = 'falha: ' + e.message;
+
+    // Captura o token do link mágico (?t=...) e limpa a URL.
+    const url = new URL(window.location.href);
+    const tokenFromLink = url.searchParams.get('t');
+    if (tokenFromLink) {
+      localStorage.setItem(STORAGE_KEY, tokenFromLink);
+      url.searchParams.delete('t');
+      window.history.replaceState({}, '', url.pathname);
+    }
+
+    const token = localStorage.getItem(STORAGE_KEY);
+
+    async function load() {
+      if (!token) {
+        statusEl.textContent = 'Abra o link que o mestre te enviou para ver sua ficha.';
+        return;
       }
-    });
+      try {
+        const res = await fetch('/api/sheet', { headers: { Authorization: `Bearer ${token}` } });
+        if (res.status === 401) {
+          statusEl.textContent = 'Link inválido ou revogado. Peça um novo ao mestre.';
+          localStorage.removeItem(STORAGE_KEY);
+          return;
+        }
+        if (res.status === 404) {
+          statusEl.textContent = 'Ficha ainda não sincronizada. Tente de novo em instantes.';
+          return;
+        }
+        if (!res.ok) { statusEl.textContent = `Erro ${res.status}.`; return; }
+        const json = await res.json();
+        statusEl.textContent = `Ficha de ${json.name} (somente leitura).`;
+        out.hidden = false;
+        out.textContent = JSON.stringify(json.data, null, 2);
+      } catch (e) {
+        statusEl.textContent = 'Falha de conexão: ' + e.message;
+      }
+    }
+    load();
   </script>
 </body>
 </html>
