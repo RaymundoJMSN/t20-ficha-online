@@ -19,5 +19,11 @@ export function createApp({ db, syncSecret, allowedOrigin }) {
     return res.json({ ok: true });
   });
 
+  app.get('/api/characters/:id', (req, res) => {
+    const character = db.getCharacter(req.params.id);
+    if (!character) return res.status(404).json({ error: 'not found' });
+    return res.json(character);
+  });
+
   return app;
 }

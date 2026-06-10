@@ -47,3 +47,30 @@ describe('POST /api/sync', () => {
       .expect((res) => { expect(res.body.ok).toBe(true); });
   });
 });
+
+describe('GET /api/characters/:id', () => {
+  let app;
+  beforeEach(() => { ({ app } = makeApp()); });
+
+  it('retorna 404 para id desconhecido', async () => {
+    await request(app).get('/api/characters/nope').expect(404);
+  });
+
+  it('retorna o personagem após sync', async () => {
+    await request(app)
+      .post('/api/sync')
+      .set('x-sync-secret', SECRET)
+      .send({ characterId: 'a1', name: 'Arsenal', data: { lvl: 3 } })
+      .expect(200);
+
+    await request(app)
+      .get('/api/characters/a1')
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.id).toBe('a1');
+        expect(res.body.name).toBe('Arsenal');
+        expect(res.body.data).toEqual({ lvl: 3 });
+        expect(typeof res.body.updatedAt).toBe('number');
+      });
+  });
+});
