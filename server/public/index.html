@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>T20 Ficha Online — Fase 0</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1rem; background: #1b1b1b; color: #eee; }
+    input, button { font-size: 1rem; padding: .4rem; }
+    pre { background: #111; padding: 1rem; overflow: auto; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h1>T20 Ficha Online — Fase 0</h1>
+  <p>Cole o ID do ator e clique em Buscar (prova de fluxo; JSON cru).</p>
+  <input id="cid" placeholder="ID do ator" size="30" />
+  <button id="go">Buscar</button>
+  <pre id="out">—</pre>
+  <script>
+    const out = document.getElementById('out');
+    document.getElementById('go').addEventListener('click', async () => {
+      const id = document.getElementById('cid').value.trim();
+      if (!id) return;
+      out.textContent = 'carregando...';
+      try {
+        const res = await fetch(`/api/characters/${encodeURIComponent(id)}`);
+        if (!res.ok) { out.textContent = `erro ${res.status}`; return; }
+        const json = await res.json();
+        out.textContent = JSON.stringify(json, null, 2);
+      } catch (e) {
+        out.textContent = 'falha: ' + e.message;
+      }
+    });
+  </script>
+</body>
+</html>
