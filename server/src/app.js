@@ -79,6 +79,21 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
     }
   });
 
+  app.get('/api/sheet', (req, res) => {
+    const token = getBearerToken(req);
+    if (!token) return res.status(401).json({ error: 'missing token' });
+    try {
+      const player = db.getActivePlayerByToken(token);
+      if (!player) return res.status(401).json({ error: 'invalid token' });
+      const character = db.getCharacter(player.characterId);
+      if (!character) return res.status(404).json({ error: 'not synced yet' });
+      return res.json(character);
+    } catch (err) {
+      console.error('getSheet failed', err);
+      return res.status(500).json({ error: 'internal error' });
+    }
+  });
+
   app.use((err, _req, res, _next) => {
     console.error(err);
     res.status(500).json({ error: 'internal error' });

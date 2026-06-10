@@ -115,6 +115,62 @@ describe('POST /api/players', () => {
   });
 });
 
+describe('GET /api/sheet', () => {
+  function appWith(makeToken) {
+    const db = createDb(':memory:');
+    const app = createApp({ db, syncSecret: SECRET, allowedOrigin: '*', makeToken });
+    return { app, db };
+  }
+
+  async function publish(app, characterId, name) {
+    const res = await request(app).post('/api/players').set('x-sync-secret', SECRET).send({ characterId, name });
+    return res.body.token;
+  }
+  async function sync(app, characterId, name, data) {
+    await request(app).post('/api/sync').set('x-sync-secret', SECRET).send({ characterId, name, data }).expect(200);
+  }
+
+  it('sem token -> 401', async () => {
+    const { app } = appWith(() => 'tok-1');
+    await request(app).get('/api/sheet').expect(401);
+  });
+
+  it('token inválido -> 401', async () => {
+    const { app } = appWith(() => 'tok-1');
+    await request(app).get('/api/sheet').set('Authorization', 'Bearer naoexiste').expect(401);
+  });
+
+  it('token válido mas ainda não sincronizado -> 404', async () => {
+    const { app } = appWith(() => 'tok-1');
+    const token = await publish(app, 'a1', 'Arsenal');
+    await request(app).get('/api/sheet').set('Authorization', `Bearer ${token}`).expect(404);
+  });
+
+  it('token válido após sync -> 200 com a ficha do dono', async () => {
+    const { app } = appWith(() => 'tok-1');
+    const token = await publish(app, 'a1', 'Arsenal');
+    await sync(app, 'a1', 'Arsenal', { lvl: 3 });
+    await request(app)
+      .get('/api/sheet').set('Authorization', `Bearer ${token}`)
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.id).toBe('a1');
+        expect(res.body.data).toEqual({ lvl: 3 });
+      });
+  });
+
+  it('um token nunca lê a ficha de outro personagem', async () => {
+    let n = 0;
+    const { app } = appWith(() => `tok-${++n}`);
+    const tokenA = await publish(app, 'a1', 'Arsenal');
+    await publish(app, 'b2', 'Bardo');
+    await sync(app, 'a1', 'Arsenal', { who: 'A' });
+    await sync(app, 'b2', 'Bardo', { who: 'B' });
+    const res = await request(app).get('/api/sheet').set('Authorization', `Bearer ${tokenA}`).expect(200);
+    expect(res.body.data).toEqual({ who: 'A' });
+  });
+});
+
 describe('CORS', () => {
   it('reflete a origem permitida no preflight OPTIONS', async () => {
     const db = createDb(':memory:');
