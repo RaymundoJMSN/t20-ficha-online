@@ -19,7 +19,7 @@ function defaultMakeToken() {
 function getBearerToken(req) {
   const header = req.get('authorization') ?? '';
   const match = header.match(/^Bearer\s+(.+)$/i);
-  return match ? match[1] : null;
+  return match ? match[1].trim() : null;
 }
 
 export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMakeToken }) {
@@ -57,7 +57,10 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
     try {
       const existing = db.getPlayerByCharacterId(characterId);
       if (existing && !existing.revoked) {
-        return res.json({ characterId, name: existing.name, token: existing.token });
+        if (existing.name !== name) {
+          db.upsertPlayer({ characterId, name, token: existing.token, createdAt: existing.createdAt });
+        }
+        return res.json({ characterId, name, token: existing.token });
       }
       const token = makeToken();
       db.upsertPlayer({ characterId, name, token, createdAt: Date.now() });
@@ -74,8 +77,7 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
       return res.status(401).json({ error: 'invalid secret' });
     }
     try {
-      db.revokePlayer(req.params.characterId);
-      db.deleteCharacter(req.params.characterId);
+      db.revokeAndDelete(req.params.characterId);
       return res.json({ ok: true });
     } catch (err) {
       console.error('deletePlayer failed', err);

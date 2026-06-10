@@ -67,4 +67,12 @@ describe('players', () => {
     db.deleteCharacter('a1');
     expect(db.getCharacter('a1')).toBeNull();
   });
+
+  it('revokeAndDelete revoga o token e apaga o snapshot juntos', () => {
+    db.upsertPlayer({ characterId: 'a1', name: 'Arsenal', token: 't1', createdAt: 1000 });
+    db.upsertCharacter({ id: 'a1', name: 'Arsenal', data: { lvl: 1 }, updatedAt: 1 });
+    db.revokeAndDelete('a1');
+    expect(db.getActivePlayerByToken('t1')).toBeNull();
+    expect(db.getCharacter('a1')).toBeNull();
+  });
 });

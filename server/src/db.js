@@ -91,6 +91,17 @@ export function createDb(path = ':memory:') {
     deleteCharacter(id) {
       deleteCharStmt.run(id);
     },
+    revokeAndDelete(characterId) {
+      sqlite.exec('BEGIN');
+      try {
+        revokePlayerStmt.run(characterId);
+        deleteCharStmt.run(characterId);
+        sqlite.exec('COMMIT');
+      } catch (err) {
+        sqlite.exec('ROLLBACK');
+        throw err;
+      }
+    },
     close() { sqlite.close(); },
   };
 }

@@ -50,8 +50,12 @@ describe('POST /api/sync', () => {
 });
 
 describe('GET /api/characters/:id removido (segurança)', () => {
+  const dbs = [];
+  afterEach(() => { dbs.forEach((d) => d.close()); dbs.length = 0; });
+
   it('não existe mais leitura aberta por id -> 404', async () => {
     const db = createDb(':memory:');
+    dbs.push(db);
     const app = createApp({ db, syncSecret: SECRET, allowedOrigin: '*' });
     await request(app).post('/api/sync').set('x-sync-secret', SECRET).send({ characterId: 'a1', name: 'Arsenal', data: { lvl: 3 } }).expect(200);
     await request(app).get('/api/characters/a1').expect(404);
@@ -59,8 +63,12 @@ describe('GET /api/characters/:id removido (segurança)', () => {
 });
 
 describe('POST /api/players', () => {
+  const dbs = [];
+  afterEach(() => { dbs.forEach((d) => d.close()); dbs.length = 0; });
+
   function appWith(makeToken) {
     const db = createDb(':memory:');
+    dbs.push(db);
     const app = createApp({ db, syncSecret: SECRET, allowedOrigin: '*', makeToken });
     return { app, db };
   }
@@ -94,11 +102,24 @@ describe('POST /api/players', () => {
     expect(first.body.token).toBe('tok-1');
     expect(second.body.token).toBe('tok-1');
   });
+
+  it('atualiza o nome em re-publish mantendo o mesmo token', async () => {
+    let n = 0;
+    const { app } = appWith(() => `tok-${++n}`);
+    const first = await request(app).post('/api/players').set('x-sync-secret', SECRET).send({ characterId: 'a1', name: 'Velho' });
+    const second = await request(app).post('/api/players').set('x-sync-secret', SECRET).send({ characterId: 'a1', name: 'Novo' });
+    expect(second.body.token).toBe(first.body.token);
+    expect(second.body.name).toBe('Novo');
+  });
 });
 
 describe('GET /api/sheet', () => {
+  const dbs = [];
+  afterEach(() => { dbs.forEach((d) => d.close()); dbs.length = 0; });
+
   function appWith(makeToken) {
     const db = createDb(':memory:');
+    dbs.push(db);
     const app = createApp({ db, syncSecret: SECRET, allowedOrigin: '*', makeToken });
     return { app, db };
   }
@@ -153,8 +174,12 @@ describe('GET /api/sheet', () => {
 });
 
 describe('DELETE /api/players/:characterId', () => {
+  const dbs = [];
+  afterEach(() => { dbs.forEach((d) => d.close()); dbs.length = 0; });
+
   function appWith(makeToken) {
     const db = createDb(':memory:');
+    dbs.push(db);
     const app = createApp({ db, syncSecret: SECRET, allowedOrigin: '*', makeToken });
     return { app, db };
   }
