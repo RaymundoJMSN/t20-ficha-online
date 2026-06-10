@@ -422,6 +422,7 @@ export async function captureActorSheetHTML(actor) {
           this.appendChild(div);
         } catch (e) { console.warn('t20-ficha-online | descrição de item falhou', e); }
       });
+      $inner.find('script').remove();
       $inner.find('.secret').remove();
       $inner.find('*').each(function () {
         for (const a of [...this.attributes]) if (a.name.startsWith('on')) this.removeAttribute(a.name);
