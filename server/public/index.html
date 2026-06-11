@@ -128,6 +128,17 @@
           + `.window-content h1.charname input{line-height:28px !important;height:28px !important}`
           + `.window-content .header-details{padding:0 !important}`
           + `.window-content .general-information{margin:0 !important}`
+          // densidade VERTICAL nas caixas (PV/PM/Defesa/atributos): alturas e line-heights comprimidos
+          // (vence o line-height inline congelado da captura via !important).
+          + `.window-content input,.window-content select{height:20px !important;line-height:20px !important}`
+          + `.window-content h4.box-title,.window-content .attribute-name{height:auto !important;line-height:14px !important;margin:1px 0 0 !important}`
+          + `.window-content .attribute-value{line-height:20px !important}`
+          + `.window-content .attribute-value input{height:20px !important;font-size:16px !important}`
+          + `.window-content footer.attribute-footer input,.window-content footer.attribute-footer select{height:16px !important;line-height:16px !important;font-size:11px !important}`
+          + `.window-content .ability .atributo-value{line-height:18px !important}`
+          + `.window-content .ability footer input{height:16px !important;line-height:16px !important;font-size:11px !important}`
+          + `.window-content .attributes.summary li{line-height:18px !important}`
+          + `.window-content .attributes.summary input{height:18px !important}`
         + `}`;
       // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
       // > .window-content) vindo da captura.
