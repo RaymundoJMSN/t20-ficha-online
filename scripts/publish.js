@@ -33,7 +33,7 @@ export async function syncActor(actor) {
   if (!actor) return;
   const cfg = configured();
   if (!cfg) return;
-  await pushSnapshot(buildSnapshot(actor), cfg);
+  await pushSnapshot(await buildSnapshot(actor), cfg);
   console.log(`${MODULE_ID} | sincronizado`, actor.id);
 }
 

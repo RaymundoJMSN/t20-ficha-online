@@ -5,52 +5,148 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>T20 Ficha Online</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 1rem; background: #1b1b1b; color: #eee; }
-    pre { background: #111; padding: 1rem; overflow: auto; border-radius: 6px; }
-    .msg { background: #2a2a2a; padding: 1rem; border-radius: 6px; }
+    html, body { margin: 0; background: #1b1b1b; }
+    #status { font-family: system-ui, sans-serif; color: #eee; padding: 1rem; }
+    #wrap { display: none; overflow: hidden; }
+    #frame { border: 0; background: #fff; display: block; }
+    pre { font-family: ui-monospace, monospace; color: #ccc; padding: 1rem; overflow: auto; }
   </style>
 </head>
 <body>
-  <h1>T20 Ficha Online</h1>
-  <div id="status" class="msg">Carregando…</div>
-  <pre id="out" hidden></pre>
+  <div id="status">Carregando…</div>
+  <div id="wrap"><iframe id="frame" sandbox="allow-same-origin" title="Ficha"></iframe></div>
+  <pre id="raw" hidden></pre>
   <script>
     const STORAGE_KEY = 't20-token';
+    const ORIGIN = location.origin;
     const statusEl = document.getElementById('status');
-    const out = document.getElementById('out');
+    const frame = document.getElementById('frame');
+    const wrap = document.getElementById('wrap');
+    const raw = document.getElementById('raw');
 
-    // Captura o token do link mágico (?t=...) e limpa a URL.
-    const url = new URL(window.location.href);
+    const url = new URL(location.href);
     const tokenFromLink = url.searchParams.get('t');
     if (tokenFromLink) {
       localStorage.setItem(STORAGE_KEY, tokenFromLink);
       url.searchParams.delete('t');
-      window.history.replaceState({}, '', url.pathname);
+      history.replaceState({}, '', url.pathname);
     }
-
     const token = localStorage.getItem(STORAGE_KEY);
 
-    async function load() {
-      if (!token) {
-        statusEl.textContent = 'Abra o link que o mestre te enviou para ver sua ficha.';
-        return;
+    // Fontes que o Foundry cria via JS (CONFIG.fontDefinitions) — recriadas como @font-face.
+    // Arquivos servidos pelo proxy /fonts (Caddy -> Foundry). [family, caminho, peso]
+    const FONTS = [
+      ['Signika', 'signika/signika-light.woff2', 300],
+      ['Signika', 'signika/signika-regular.woff2', 400],
+      ['Signika', 'signika/signika-medium.woff2', 500],
+      ['Signika', 'signika/signika-semibold.woff2', 600],
+      ['Signika', 'signika/signika-bold.woff2', 700],
+      ['Modesto Condensed', 'modesto-condensed/modesto-condensed.woff2', 400],
+      ['Modesto Condensed', 'modesto-condensed/modesto-condensed-bold.woff2', 700],
+      ['Amiri', 'amiri/amiri-regular.woff2', 400],
+      ['Amiri', 'amiri/amiri-bold.woff2', 700],
+      ['Bruno Ace', 'bruno-ace/bruno-ace.woff2', 400],
+    ];
+
+    function buildDoc(html) {
+      const fontFaces = FONTS.map(([fam, path, w]) =>
+        `@font-face{font-family:'${fam}';src:url(${ORIGIN}/fonts/${path}) format('woff2');font-weight:${w};font-display:swap}`
+      ).join('');
+      // Replica a cascade EXATA do Foundry v13: foundry2.css declara a ordem das @layer; o
+      // sistema entra em layer(system) e o FontAwesome em layer(variables), igual o Foundry injeta.
+      // (@layer statement + @import precisam vir antes de qualquer regra neste <style>.)
+      const layered = `@layer reset, variables, elements, blocks, applications, compatibility, layouts, system, modules, exceptions;`
+        + `@import url("${ORIGIN}/fonts/fontawesome/css/all.min.css") layer(variables);`
+        + `@import url("${ORIGIN}/systems/tormenta20/tormenta20.css") layer(system);`;
+      // Nossos ajustes ficam SEM layer (vencem todas as camadas).
+      const overrides = fontFaces
+        + `body{margin:0}`
+        // o wrapper da ficha vem position:fixed do Foundry (janela flutuante) -> fora do fluxo -> body 150px -> corta.
+        // força o filho direto do body (o wrapper, seja qual for a classe) a fluir e ter 900px.
+        + `body > *{position:static !important;inset:auto !important;transform:none !important;width:900px !important;max-width:100% !important;height:auto !important;max-height:none !important;margin:0 auto !important;overflow:visible !important}`
+        + `.app.tormenta20.sheet.actor .window-content{background-image:url(${ORIGIN}/ui/parchment.jpg)}`
+        // body.game vem position:fixed + overflow:hidden + height:100% do Foundry -> trava/corta. Anula (class-agnostic).
+        + `html{height:auto !important;overflow:visible !important}`
+        + `body{position:static !important;height:auto !important;min-height:0 !important;max-height:none !important;overflow:visible !important;display:block !important}`
+        + `.window-content,.sheet-body,.tab{height:auto !important;max-height:none !important;overflow:visible !important}`
+        // Read-only: mata hover/click-feel em tudo; reabilita só as abas (navegação).
+        + `.window-content{pointer-events:none}`
+        + `.window-content .tabs,.window-content .tabs .item,.window-content nav.sheet-tabs,.window-content nav.sheet-tabs .item{pointer-events:auto;cursor:pointer}`
+        + `.window-content .item .item-summary{display:block !important}`;
+      // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
+      // > .window-content) vindo da captura.
+      return `<!doctype html><html lang="pt-br"><head><meta charset="utf-8">`
+        + `<meta name="viewport" content="width=device-width, initial-scale=1">`
+        + `<base href="${ORIGIN}/">`
+        + `<link rel="stylesheet" href="${ORIGIN}/css/foundry2.css">`
+        + `<style>${layered}</style>`
+        + `<style>${overrides}</style>`
+        + `<link rel="stylesheet" href="${ORIGIN}/sheet-mobile.css">`
+        + `</head><body class="vtt game system-tormenta20 performance-high theme-dark">${html}</body></html>`;
+    }
+
+    // Renderiza a ficha na largura de design (900px) e escala pra caber na tela.
+    // Altura = conteúdo da aba ativa; a página externa rola. Re-mede ao trocar aba / resize.
+    const DESIGN_W = 900;
+    function fit() {
+      if (wrap.style.display === 'none') return;
+      const doc = frame.contentDocument;
+      if (!doc || !doc.documentElement) return;
+      frame.style.transform = 'none';
+      frame.style.width = DESIGN_W + 'px';
+      frame.style.height = 'auto';
+      const h = doc.documentElement.scrollHeight;
+      frame.style.height = h + 'px';
+      const scale = Math.min(1, window.innerWidth / DESIGN_W);
+      frame.style.transformOrigin = 'top left';
+      frame.style.transform = 'scale(' + scale + ')';
+      wrap.style.width = (DESIGN_W * scale) + 'px';
+      wrap.style.height = (h * scale) + 'px';
+    }
+    window.addEventListener('resize', fit);
+
+    function wireTabs() {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+      const root = doc.querySelector('.window-content');
+      if (!root) return;
+      function activate(nav, name) {
+        nav.querySelectorAll('[data-tab]').forEach((i) => i.classList.toggle('active', i.dataset.tab === name));
+        root.querySelectorAll('.tab[data-tab]').forEach((p) => p.classList.toggle('active', p.dataset.tab === name));
+        fit();
       }
+      for (const nav of root.querySelectorAll('.tabs')) {
+        nav.addEventListener('click', (ev) => {
+          const item = ev.target.closest('[data-tab]');
+          if (!item) return;
+          activate(nav, item.dataset.tab);
+        });
+      }
+      // Por padrão abre na primeira aba (Detalhes).
+      const firstNav = root.querySelector('.tabs');
+      const firstItem = firstNav && firstNav.querySelector('[data-tab]');
+      if (firstItem) activate(firstNav, firstItem.dataset.tab);
+    }
+
+    async function load() {
+      if (!token) { statusEl.textContent = 'Abra o link que o mestre te enviou para ver sua ficha.'; return; }
       try {
         const res = await fetch('/api/sheet', { headers: { Authorization: `Bearer ${token}` } });
-        if (res.status === 401) {
-          statusEl.textContent = 'Link inválido ou revogado. Peça um novo ao mestre.';
-          localStorage.removeItem(STORAGE_KEY);
-          return;
-        }
-        if (res.status === 404) {
-          statusEl.textContent = 'Ficha ainda não sincronizada. Tente de novo em instantes.';
-          return;
-        }
+        if (res.status === 401) { statusEl.textContent = 'Link inválido ou revogado. Peça um novo ao mestre.'; localStorage.removeItem(STORAGE_KEY); return; }
+        if (res.status === 404) { statusEl.textContent = 'Ficha ainda não sincronizada. Tente de novo em instantes.'; return; }
         if (!res.ok) { statusEl.textContent = `Erro ${res.status}.`; return; }
         const json = await res.json();
-        statusEl.textContent = `Ficha de ${json.name} (somente leitura).`;
-        out.hidden = false;
-        out.textContent = JSON.stringify(json.data, null, 2);
+        if (json.html) {
+          frame.addEventListener('load', () => { wireTabs(); fit(); setTimeout(fit, 400); setTimeout(fit, 1200); }, { once: true });
+          frame.srcdoc = buildDoc(json.html);
+          statusEl.style.display = 'none';
+          wrap.style.display = 'block';
+        } else {
+          // snapshot antigo sem html: cai pro JSON cru
+          statusEl.textContent = `Ficha de ${json.name} (JSON — re-sincronize no Foundry para a ficha renderizada).`;
+          raw.hidden = false;
+          raw.textContent = JSON.stringify(json.data, null, 2);
+        }
       } catch (e) {
         statusEl.textContent = 'Falha de conexão: ' + e.message;
       }

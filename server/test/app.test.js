@@ -203,6 +203,22 @@ describe('DELETE /api/players/:characterId', () => {
   });
 });
 
+describe('html no fluxo sync->sheet', () => {
+  function appWith(makeToken) {
+    const db = createDb(':memory:');
+    const app = createApp({ db, syncSecret: SECRET, allowedOrigin: '*', makeToken });
+    return { app, db };
+  }
+  it('sync com html -> /api/sheet devolve o html', async () => {
+    const { app } = appWith(() => 'tok-1');
+    const token = (await request(app).post('/api/players').set('x-sync-secret', SECRET).send({ characterId: 'a1', name: 'Arsenal' })).body.token;
+    await request(app).post('/api/sync').set('x-sync-secret', SECRET)
+      .send({ characterId: 'a1', name: 'Arsenal', data: { lvl: 3 }, html: '<form>oi</form>' }).expect(200);
+    const res = await request(app).get('/api/sheet').set('Authorization', `Bearer ${token}`).expect(200);
+    expect(res.body.html).toBe('<form>oi</form>');
+  });
+});
+
 describe('CORS', () => {
   it('reflete a origem permitida no preflight OPTIONS', async () => {
     const db = createDb(':memory:');

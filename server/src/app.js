@@ -25,19 +25,19 @@ function getBearerToken(req) {
 export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMakeToken }) {
   const app = express();
   app.use(cors({ origin: allowedOrigin || true }));
-  app.use(express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '10mb' }));
 
   app.post('/api/sync', (req, res) => {
     const secret = req.get('x-sync-secret');
     if (!safeCompare(syncSecret, secret)) {
       return res.status(401).json({ error: 'invalid secret' });
     }
-    const { characterId, name, data } = req.body ?? {};
+    const { characterId, name, data, html } = req.body ?? {};
     if (!characterId || !name || data === undefined) {
       return res.status(400).json({ error: 'missing fields' });
     }
     try {
-      db.upsertCharacter({ id: characterId, name, data, updatedAt: Date.now() });
+      db.upsertCharacter({ id: characterId, name, data, html: html ?? null, updatedAt: Date.now() });
       return res.json({ ok: true });
     } catch (err) {
       console.error('upsertCharacter failed', err);
