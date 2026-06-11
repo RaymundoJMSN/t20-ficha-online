@@ -106,7 +106,9 @@
       // Nossos ajustes ficam SEM layer (vencem todas as camadas).
       const overrides = fontFaces
         + `body{margin:0}`
-        + `.app.tormenta20.sheet.actor{position:static !important;inset:auto !important;transform:none !important;width:900px;max-width:100%;height:auto !important;max-height:none !important;margin:0 auto;overflow:visible !important}`
+        // o wrapper da ficha vem position:fixed do Foundry (janela flutuante) -> fora do fluxo -> body 150px -> corta.
+        // força o filho direto do body (o wrapper, seja qual for a classe) a fluir e ter 900px.
+        + `body > *{position:static !important;inset:auto !important;transform:none !important;width:900px !important;max-width:100% !important;height:auto !important;max-height:none !important;margin:0 auto !important;overflow:visible !important}`
         + `.app.tormenta20.sheet.actor .window-content{background-image:url(${ORIGIN}/ui/parchment.jpg)}`
         // body.game traz overflow:hidden/height:100% do Foundry — anula pra ficha fluir e a página rolar.
         + `body{height:auto !important;overflow:visible !important;display:block !important}`
