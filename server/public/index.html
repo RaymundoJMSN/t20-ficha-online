@@ -115,10 +115,9 @@
           + `.window-content .attribute-footer{padding:0 !important;margin:0 !important}`
           + `.window-content input,.window-content select{padding:0 1px !important}`
           + `.window-content .skills-list .skill{line-height:18px !important;padding:0 2px !important}`
-          // perícias em 2 colunas: mata o vazio entre o nome (esq) e o valor (dir), metade da altura.
-          + `.window-content .skills-list{display:block !important;column-count:2 !important;column-gap:6px !important}`
-          + `.window-content .skills-list .skill{break-inside:avoid !important}`
-          + `.window-content .skills-list .skill.item-header{column-span:all !important}`
+          // perícias: 1 coluna; o espaço nome→valor é flex (modular — estica/encolhe com a tela).
+          + `.window-content .skills-list .skill .item-name{flex:1 1 auto !important;width:auto !important}`
+          + `.window-content .skills-list .skill .item-total,.window-content .skills-list .skill .item-abl{flex:0 0 auto !important;width:auto !important;padding:0 3px !important}`
           + `.window-content .traits{margin:0 !important}`
           + `.window-content .tab{padding:2px !important}`
           // margens de seção: tudo coladinho.
