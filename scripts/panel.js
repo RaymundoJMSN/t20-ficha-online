@@ -22,6 +22,8 @@ export class PanelApp extends HandlebarsApplicationMixin(ApplicationV2) {
       copy: this.#onCopy,
       revoke: this.#onRevoke,
       toggleAll: this.#onToggleAll,
+      resync: this.#onResync,
+      'copy-link': this.#onCopyLink,
     },
   };
 
@@ -117,5 +119,30 @@ export class PanelApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static #onToggleAll(event, target) {
     this.showAll = !this.showAll;
     this.render();
+  }
+
+  /** @this {PanelApp} */
+  static async #onResync(event, target) {
+    const actor = game.actors.get(target.dataset.actorId);
+    if (!actor) return;
+    try {
+      await game.modules.get(MODULE_ID).api.syncActor(actor);
+      ui.notifications?.info(`"${actor.name}" re-sincronizado (mesmo link).`);
+    } catch (err) {
+      console.error(err);
+      ui.notifications?.error('T20 Ficha Online: re-sincronização falhou (ver console).');
+    }
+  }
+
+  /** @this {PanelApp} */
+  static async #onCopyLink(event, target) {
+    const actor = game.actors.get(target.dataset.actorId);
+    const link = actor && game.modules.get(MODULE_ID).api.getMagicLink(actor);
+    if (link) {
+      await navigator.clipboard.writeText(link);
+      ui.notifications?.info('Link copiado.');
+    } else {
+      ui.notifications?.warn('Personagem sem link — publique primeiro.');
+    }
   }
 }

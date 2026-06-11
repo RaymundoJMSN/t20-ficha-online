@@ -1,5 +1,6 @@
 import { syncActor, syncIfPublished, isPublished, forgetActor } from './publish.js';
 import { PanelApp } from './panel.js';
+import { buildMagicLink } from './api-client.js';
 
 const MODULE_ID = 't20-ficha-online';
 
@@ -60,7 +61,16 @@ Hooks.on('deleteActor', (actor) => forgetActor(actor.id));
 
 Hooks.once('ready', async () => {
   const mod = game.modules.get(MODULE_ID);
-  if (mod) mod.api = { syncActor, openPanel: () => new PanelApp().render(true) };
+  if (mod) mod.api = {
+    syncActor,
+    openPanel: () => new PanelApp().render(true),
+    getMagicLink(actor) {
+      const token = actor?.getFlag('t20-ficha-online', 'token');
+      if (!token) return null;
+      const serviceUrl = game.settings.get('t20-ficha-online', 'serviceUrl');
+      return buildMagicLink(serviceUrl, token);
+    },
+  };
 
   if (!game.user?.isGM) return;
   const published = game.actors.filter((a) => isPublished(a));
