@@ -138,9 +138,10 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
       orientation: 'portrait',
       background_color: '#1b1b1b',
       theme_color: '#1b1b1b',
+      // purpose 'any' (sem 'maskable'): token aparece inteiro; 'maskable' recortava a arte num círculo.
       icons: [
         { src: iconSrc, sizes: '192x192', type: 'image/webp', purpose: 'any' },
-        { src: iconSrc, sizes: '512x512', type: 'image/webp', purpose: 'any maskable' },
+        { src: iconSrc, sizes: '512x512', type: 'image/webp', purpose: 'any' },
       ],
     });
   });

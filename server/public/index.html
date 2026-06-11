@@ -87,7 +87,9 @@
         // Read-only: mata hover/click-feel em tudo; reabilita só as abas (navegação).
         + `.window-content{pointer-events:none}`
         + `.window-content .tabs,.window-content .tabs .item,.window-content nav.sheet-tabs,.window-content nav.sheet-tabs .item{pointer-events:auto;cursor:pointer}`
-        + `.window-content .item .item-summary{display:block !important}`;
+        + `.window-content .item .item-summary{display:block !important}`
+        // Mobile (<900px): largura total + reflui o Detalhes em coluna única → texto no tamanho real, legível.
+        + `@media (max-width:899px){body > *{width:100% !important}.window-content .tab.attributes{flex-direction:column !important}.window-content .attributes-mid,.window-content .attributes-right{flex:1 1 100% !important;width:100% !important;max-width:100% !important}.window-content .sheet-header{flex-wrap:wrap !important}}`;
       // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
       // > .window-content) vindo da captura.
       return `<!doctype html><html lang="pt-br"><head><meta charset="utf-8">`
@@ -108,15 +110,26 @@
       const doc = frame.contentDocument;
       if (!doc || !doc.documentElement) return;
       frame.style.transform = 'none';
-      frame.style.width = DESIGN_W + 'px';
-      frame.style.height = 'auto';
-      const h = doc.documentElement.scrollHeight;
-      frame.style.height = h + 'px';
-      const scale = Math.min(1, window.innerWidth / DESIGN_W);
       frame.style.transformOrigin = 'top left';
-      frame.style.transform = 'scale(' + scale + ')';
-      wrap.style.width = (DESIGN_W * scale) + 'px';
-      wrap.style.height = (h * scale) + 'px';
+      const vw = window.innerWidth;
+      if (vw < DESIGN_W) {
+        // Celular: largura do dispositivo, SEM escala. O CSS (media query) reflui a ficha
+        // em coluna única → texto no tamanho real (legível), página rola na vertical.
+        frame.style.width = vw + 'px';
+        frame.style.height = 'auto';
+        const h = doc.documentElement.scrollHeight;
+        frame.style.height = h + 'px';
+        wrap.style.width = vw + 'px';
+        wrap.style.height = h + 'px';
+      } else {
+        // Desktop: largura de design fixa, tamanho real (sem encolher).
+        frame.style.width = DESIGN_W + 'px';
+        frame.style.height = 'auto';
+        const h = doc.documentElement.scrollHeight;
+        frame.style.height = h + 'px';
+        wrap.style.width = DESIGN_W + 'px';
+        wrap.style.height = h + 'px';
+      }
     }
     window.addEventListener('resize', fit);
 
