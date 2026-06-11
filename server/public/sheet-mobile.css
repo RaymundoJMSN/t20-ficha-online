@@ -1,8 +1,5 @@
 /* Camada mobile do T20 Ficha Online.
-   A ficha do T20 é um layout de largura fixa (~900px); forçar reflow (empilhar colunas)
-   quebrava o visual. Então NÃO reflua — a ficha mantém o layout de design e, em telas
-   estreitas, o viewer escala/rola. (Fit-to-screen com scale fica no viewer/index.html.)
-   Aqui só evitamos estouro de imagens. */
-@media (max-width: 768px) {
-  .window-content img { max-width: 100%; height: auto; }
-}
+   A ficha do T20 é layout de largura fixa (~900px). O viewer (index.html) renderiza nessa
+   largura e ESCALA pra caber na tela (scale-to-fit), então NÃO mexemos no layout aqui
+   (forçar reflow ou max-width em img quebrava/inflava). Arquivo mantido pro caso de
+   ajustes pontuais futuros. */

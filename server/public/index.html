@@ -5,21 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>T20 Ficha Online</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #1b1b1b; }
+    html, body { margin: 0; background: #1b1b1b; }
     #status { font-family: system-ui, sans-serif; color: #eee; padding: 1rem; }
-    #frame { width: 100%; height: 100vh; border: 0; display: none; background: #fff; }
+    #wrap { display: none; overflow: hidden; }
+    #frame { border: 0; background: #fff; display: block; }
     pre { font-family: ui-monospace, monospace; color: #ccc; padding: 1rem; overflow: auto; }
   </style>
 </head>
 <body>
   <div id="status">Carregando…</div>
-  <iframe id="frame" sandbox="allow-same-origin" title="Ficha"></iframe>
+  <div id="wrap"><iframe id="frame" sandbox="allow-same-origin" title="Ficha"></iframe></div>
   <pre id="raw" hidden></pre>
   <script>
     const STORAGE_KEY = 't20-token';
     const ORIGIN = location.origin;
     const statusEl = document.getElementById('status');
     const frame = document.getElementById('frame');
+    const wrap = document.getElementById('wrap');
     const raw = document.getElementById('raw');
 
     const url = new URL(location.href);
@@ -122,6 +124,26 @@
         + `</head><body class="vtt game system-tormenta20 performance-high theme-dark">${html}</body></html>`;
     }
 
+    // Renderiza a ficha na largura de design (900px) e escala pra caber na tela.
+    // Altura = conteúdo da aba ativa; a página externa rola. Re-mede ao trocar aba / resize.
+    const DESIGN_W = 900;
+    function fit() {
+      if (wrap.style.display === 'none') return;
+      const doc = frame.contentDocument;
+      if (!doc || !doc.documentElement) return;
+      frame.style.transform = 'none';
+      frame.style.width = DESIGN_W + 'px';
+      frame.style.height = 'auto';
+      const h = doc.documentElement.scrollHeight;
+      frame.style.height = h + 'px';
+      const scale = Math.min(1, window.innerWidth / DESIGN_W);
+      frame.style.transformOrigin = 'top left';
+      frame.style.transform = 'scale(' + scale + ')';
+      wrap.style.width = (DESIGN_W * scale) + 'px';
+      wrap.style.height = (h * scale) + 'px';
+    }
+    window.addEventListener('resize', fit);
+
     function wireTabs() {
       const doc = frame.contentDocument;
       if (!doc) return;
@@ -130,6 +152,7 @@
       function activate(nav, name) {
         nav.querySelectorAll('[data-tab]').forEach((i) => i.classList.toggle('active', i.dataset.tab === name));
         root.querySelectorAll('.tab[data-tab]').forEach((p) => p.classList.toggle('active', p.dataset.tab === name));
+        fit();
       }
       for (const nav of root.querySelectorAll('.tabs')) {
         nav.addEventListener('click', (ev) => {
@@ -153,10 +176,10 @@
         if (!res.ok) { statusEl.textContent = `Erro ${res.status}.`; return; }
         const json = await res.json();
         if (json.html) {
-          frame.addEventListener('load', wireTabs, { once: true });
+          frame.addEventListener('load', () => { wireTabs(); fit(); setTimeout(fit, 400); setTimeout(fit, 1200); }, { once: true });
           frame.srcdoc = buildDoc(json.html);
           statusEl.style.display = 'none';
-          frame.style.display = 'block';
+          wrap.style.display = 'block';
         } else {
           // snapshot antigo sem html: cai pro JSON cru
           statusEl.textContent = `Ficha de ${json.name} (JSON — re-sincronize no Foundry para a ficha renderizada).`;
