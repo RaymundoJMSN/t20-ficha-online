@@ -195,7 +195,7 @@
         const sw = doc.documentElement.scrollWidth;
         // ?debug=1: lista os elementos-folha que seguram a largura mínima NESTE momento (antes do
         // scale) — é o que define o quanto a ficha encolhe. Roda no contexto top do console.
-        if (sw > vw && new URLSearchParams(location.search).has('debug')) {
+        if (new URLSearchParams(location.search).has('debug')) {
           const TH = sw - 12;
           const big = [...doc.querySelectorAll('*')].filter((e) => e.scrollWidth >= TH);
           const leaves = big.filter((e) => ![...e.children].some((c) => c.scrollWidth >= TH));
