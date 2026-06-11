@@ -5,18 +5,24 @@
  */
 export async function captureActorSheetHTML(actor) {
   let host = null;
+  let clone = null;
+  let sheet = null;
   try {
-    // Reusa a sheet real do ator — NÃO cria nova instância nem dá close (isso quebrava a
-    // ficha aberta no Foundry, mexendo em actor.apps / hooks de close). _renderInner devolve
-    // um fragmento solto e não toca na janela aberta.
-    const sheet = actor.sheet;
-    if (!sheet) return null;
+    // Renderiza a partir de um CLONE em memória do ator. getData()/_renderInner() podem ter
+    // efeitos colaterais; isolando no clone, o ator REAL do mundo nunca é tocado (reusar o sheet
+    // vivo congelava a ficha — a 1ª sync travava saves seguintes). O clone não entra em game.actors.
+    const SheetClass = (typeof actor._getSheetClass === 'function' && actor._getSheetClass())
+      || actor.sheet?.constructor;
+    if (!SheetClass) return null;
+    clone = actor.clone({}, { keepId: true });
+    sheet = new SheetClass(clone, { editable: false });
     const data = await sheet.getData();
     const $inner = await sheet._renderInner(data);
       // Injeta descrições dos itens (o Foundry as carrega sob demanda via JS; não vêm no HTML estático).
+      // Lê do CLONE (o HTML foi renderizado dele, então os data-item-id batem com clone.items).
       $inner.find('[data-item-id]').each(function () {
         try {
-          const item = actor.items.get(this.getAttribute('data-item-id'));
+          const item = clone.items.get(this.getAttribute('data-item-id'));
           let raw = item?.system?.description?.value;
           if (!raw || this.querySelector(':scope > .item-summary')) return;
           raw = raw.replace(/@UUID\[[^\]]+\]\{([^}]+)\}/g, '$1').replace(/@UUID\[[^\]]+\]/g, '');
@@ -60,6 +66,9 @@ export async function captureActorSheetHTML(actor) {
     console.error('t20-ficha-online | captureActorSheetHTML falhou', err);
     return null;
   } finally {
+    // Descarta o sheet temporário e desliga o clone (nunca foram pro mundo). Não toca o ator real.
+    try { await sheet?.close?.({ force: true }); } catch { /* sheet do clone nunca foi renderizado */ }
+    try { if (clone?.apps) for (const id of Object.keys(clone.apps)) delete clone.apps[id]; } catch { /* noop */ }
     if (host && host.parentNode) host.parentNode.removeChild(host);
   }
 }
