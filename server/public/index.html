@@ -112,7 +112,8 @@
           + `.window-content ul.attributes,.window-content .sheet-header{flex-wrap:wrap !important}`
           // corta o respiro: paddings/margens menores em tudo -> conteúdo mais denso, fonte maior pós-scale.
           + `.window-content .sheet-header{gap:2px !important}`
-          + `.window-content .sheet-header img.profile{max-width:120px !important;height:auto !important}`
+          // sem retrato no celular: libera largura -> PV/PM/Defesa cabem numa linha (o ícone do app já é o token).
+          + `.window-content .sheet-header img.profile{display:none !important}`
           + `.window-content ul.attributes li.attribute{padding:1px 2px !important;margin:1px !important}`
           + `.window-content .attribute-footer{padding:0 !important;margin:0 !important}`
           + `.window-content input,.window-content select{padding:0 1px !important}`
