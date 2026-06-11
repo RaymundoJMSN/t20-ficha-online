@@ -98,11 +98,25 @@
           + `.window-content *{min-width:0 !important;max-width:100% !important}`
           + `.window-content .tab.attributes{flex-direction:column !important}`
           + `.window-content .attributes-mid,.window-content .attributes-right{flex:1 1 100% !important;width:100% !important}`
-          // atributos: quebram e empacotam à esquerda (sem espalhar = sem espaço vazio).
-          + `.window-content .ability-scores{flex-wrap:wrap !important;justify-content:flex-start !important}`
-          + `.window-content .ability-scores .ability{flex:0 1 auto !important}`
-          // linhas que no desktop espalham (space-between) empacotam.
-          + `.window-content ul.attributes,.window-content .attributes.summary,.window-content .sheet-header{flex-wrap:wrap !important}`
+          // atributos FOR/DES/...: como no desktop — 6 na MESMA linha, encolhem juntos (sem mudar de lugar).
+          + `.window-content .ability-scores{flex-wrap:nowrap !important}`
+          + `.window-content .ability-scores .ability{flex:1 1 0 !important}`
+          // abas compactas (menos largura mínima = menos encolhimento da ficha).
+          + `.window-content nav.sheet-tabs{flex-wrap:wrap !important}`
+          + `.window-content nav.sheet-tabs .item{flex:1 1 30% !important;line-height:26px !important;padding:2px 4px !important;white-space:nowrap}`
+          // header (raça/origem/classe/divindade + PV/PM/Defesa): 2 por linha, sem rabo vazio.
+          + `.window-content .attributes.summary{flex-wrap:wrap !important}`
+          + `.window-content .attributes.summary li{flex:1 1 45% !important}`
+          + `.window-content ul.attributes,.window-content .sheet-header{flex-wrap:wrap !important}`
+          // corta o respiro: paddings/margens menores em tudo -> conteúdo mais denso, fonte maior pós-scale.
+          + `.window-content .sheet-header{gap:2px !important}`
+          + `.window-content .sheet-header img.profile{max-width:120px !important;height:auto !important}`
+          + `.window-content ul.attributes li.attribute{padding:1px 2px !important;margin:1px !important}`
+          + `.window-content .attribute-footer{padding:0 !important;margin:0 !important}`
+          + `.window-content input,.window-content select{padding:0 1px !important}`
+          + `.window-content .skills-list .skill{line-height:18px !important;padding:0 2px !important}`
+          + `.window-content .traits{margin:0 !important}`
+          + `.window-content .tab{padding:2px !important}`
         + `}`;
       // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
       // > .window-content) vindo da captura.
