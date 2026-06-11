@@ -192,7 +192,17 @@
         // (assim não há scroll interno) e ESCALAMOS pra caber em vw. Ficha inteira, sem arrastar.
         frame.style.width = vw + 'px';
         frame.style.height = 'auto';
-        const natW = Math.max(vw, doc.documentElement.scrollWidth);
+        const sw = doc.documentElement.scrollWidth;
+        // ?debug=1: lista os elementos-folha que seguram a largura mínima NESTE momento (antes do
+        // scale) — é o que define o quanto a ficha encolhe. Roda no contexto top do console.
+        if (sw > vw && new URLSearchParams(location.search).has('debug')) {
+          const TH = sw - 12;
+          const big = [...doc.querySelectorAll('*')].filter((e) => e.scrollWidth >= TH);
+          const leaves = big.filter((e) => ![...e.children].some((c) => c.scrollWidth >= TH));
+          console.log('[t20-debug] natW=' + sw + ' vw=' + vw + '\n'
+            + leaves.map((e) => (e.tagName + '.' + (e.className || '')).slice(0, 70) + ' sw=' + e.scrollWidth).join('\n'));
+        }
+        const natW = Math.max(vw, sw);
         frame.style.width = natW + 'px';
         const h = doc.documentElement.scrollHeight;
         frame.style.height = h + 'px';
