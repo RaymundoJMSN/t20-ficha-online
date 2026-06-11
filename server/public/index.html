@@ -115,8 +115,19 @@
           + `.window-content .attribute-footer{padding:0 !important;margin:0 !important}`
           + `.window-content input,.window-content select{padding:0 1px !important}`
           + `.window-content .skills-list .skill{line-height:18px !important;padding:0 2px !important}`
+          // perícias em 2 colunas: mata o vazio entre o nome (esq) e o valor (dir), metade da altura.
+          + `.window-content .skills-list{display:block !important;column-count:2 !important;column-gap:6px !important}`
+          + `.window-content .skills-list .skill{break-inside:avoid !important}`
+          + `.window-content .skills-list .skill.item-header{column-span:all !important}`
           + `.window-content .traits{margin:0 !important}`
           + `.window-content .tab{padding:2px !important}`
+          // margens de seção: tudo coladinho.
+          + `.window-content ul{margin:2px 0 !important}`
+          + `.window-content .sheet-header img.profile{max-width:90px !important}`
+          + `.window-content h1.charname{line-height:28px !important}`
+          + `.window-content h1.charname input{line-height:28px !important;height:28px !important}`
+          + `.window-content .header-details{padding:0 !important}`
+          + `.window-content .general-information{margin:0 !important}`
         + `}`;
       // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
       // > .window-content) vindo da captura.
