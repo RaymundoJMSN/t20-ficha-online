@@ -138,12 +138,35 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
       orientation: 'portrait',
       background_color: '#1b1b1b',
       theme_color: '#1b1b1b',
-      // purpose 'any' (sem 'maskable'): token aparece inteiro; 'maskable' recortava a arte num círculo.
+      // Ícone gerado com padding (/api/icon) — o recorte circular do SO corta o fundo, não a arte.
       icons: [
-        { src: iconSrc, sizes: '192x192', type: 'image/webp', purpose: 'any' },
-        { src: iconSrc, sizes: '512x512', type: 'image/webp', purpose: 'any' },
+        { src: '/api/icon?t=' + encodeURIComponent(token), sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
       ],
     });
+  });
+
+  // Ícone PWA com padding: token centrado (safe zone ~75%) sobre fundo escuro arredondado, em SVG.
+  // Evita que a máscara circular do iOS/Android corte a arte do token.
+  app.get('/api/icon', (req, res) => {
+    const token = typeof req.query.t === 'string' ? req.query.t : getBearerToken(req);
+    if (!token) return res.status(401).json({ error: 'missing token' });
+    const player = db.getActivePlayerByToken(token);
+    if (!player) return res.status(401).json({ error: 'invalid token' });
+    const character = db.getCharacter(player.characterId);
+    if (!character) return res.status(404).json({ error: 'not synced yet' });
+
+    const data = character.data || {};
+    const rawIcon = data?.prototypeToken?.texture?.src || data?.img || 'ui/parchment.jpg';
+    const iconSrc = ('/' + String(rawIcon).replace(/^\/+/, ''))
+      .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">'
+      + '<rect width="512" height="512" rx="80" fill="#1b1b1b"/>'
+      + `<image href="${iconSrc}" x="72" y="72" width="368" height="368" preserveAspectRatio="xMidYMid meet"/>`
+      + '</svg>';
+    res.type('image/svg+xml');
+    res.set('Cache-Control', 'no-cache');
+    res.send(svg);
   });
 
   app.use((err, _req, res, _next) => {

@@ -40,6 +40,8 @@
     if (token) {
       const mf = document.getElementById('manifest');
       if (mf) mf.href = '/api/manifest?t=' + encodeURIComponent(token);
+      const ai = document.getElementById('apple-icon');
+      if (ai) ai.href = '/api/icon?t=' + encodeURIComponent(token);
     }
     // Service worker (PWA instalável + offline).
     if ('serviceWorker' in navigator) {
@@ -92,13 +94,15 @@
         // (min-width:0 — senão estouram a largura e geram scroll horizontal). Auto-ajusta a qualquer tela.
         + `@media (max-width:899px){`
           + `body > *{width:100% !important}`
-          + `.window-content,.window-content form,.window-content .sheet-body,.window-content .tab,.window-content .flexrow,.window-content .flexcol{min-width:0 !important;max-width:100% !important}`
+          // sledgehammer: nenhum elemento estoura a largura do pai -> some o scroll horizontal.
+          + `.window-content *{min-width:0 !important;max-width:100% !important}`
           + `.window-content .tab.attributes{flex-direction:column !important}`
-          + `.window-content .attributes-mid,.window-content .attributes-right{flex:1 1 100% !important;width:100% !important;max-width:100% !important;min-width:0 !important}`
-          + `.window-content .ability-scores{flex-wrap:wrap !important}`
-          + `.window-content .ability-scores .ability{flex:1 1 30% !important;min-width:0 !important}`
-          + `.window-content .skill,.window-content .skill .item-name,.window-content .item,.window-content .item .item-name{min-width:0 !important}`
-          + `.window-content .sheet-header,.window-content .attributes.summary{flex-wrap:wrap !important}`
+          + `.window-content .attributes-mid,.window-content .attributes-right{flex:1 1 100% !important;width:100% !important}`
+          // atributos: quebram e empacotam à esquerda (sem espalhar = sem espaço vazio).
+          + `.window-content .ability-scores{flex-wrap:wrap !important;justify-content:flex-start !important}`
+          + `.window-content .ability-scores .ability{flex:0 1 auto !important}`
+          // linhas que no desktop espalham (space-between) empacotam.
+          + `.window-content ul.attributes,.window-content .attributes.summary,.window-content .sheet-header{flex-wrap:wrap !important}`
         + `}`;
       // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
       // > .window-content) vindo da captura.

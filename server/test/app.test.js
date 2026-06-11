@@ -259,7 +259,31 @@ describe('GET /api/manifest', () => {
     expect(res.body.name).toBe('Behrtio Osteon');
     expect(res.body.display).toBe('standalone');
     expect(res.body.start_url).toBe('/?t=' + token);
-    expect(res.body.icons[0].src).toBe('/tokenizer/pc-images/behrtio.webp');
+    expect(res.body.icons[0].src).toBe('/api/icon?t=' + token);
+    db.close();
+  });
+
+  it('GET /api/icon devolve SVG com o token embutido', async () => {
+    const db = createDb(':memory:');
+    const app = createApp({ db, syncSecret: SECRET, sse: createSseHub() });
+    const token = 'tok-icon-1';
+    db.upsertPlayer({ characterId: 'ci', name: 'Behrtio', token, createdAt: Date.now() });
+    db.upsertCharacter({ id: 'ci', name: 'Behrtio',
+      data: { prototypeToken: { texture: { src: 'tokenizer/pc-images/behrtio.webp' } } },
+      html: '<div></div>', updatedAt: Date.now() });
+    const res = await request(app).get('/api/icon?t=' + token);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('image/svg+xml');
+    expect(res.text).toContain('<svg');
+    expect(res.text).toContain('/tokenizer/pc-images/behrtio.webp');
+    db.close();
+  });
+
+  it('GET /api/icon com token inválido responde 401', async () => {
+    const db = createDb(':memory:');
+    const app = createApp({ db, syncSecret: SECRET, sse: createSseHub() });
+    const res = await request(app).get('/api/icon?t=nope');
+    expect(res.status).toBe(401);
     db.close();
   });
 
