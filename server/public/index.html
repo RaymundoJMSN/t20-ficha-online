@@ -100,8 +100,7 @@
       // (@layer statement + @import precisam vir antes de qualquer regra neste <style>.)
       const layered = `@layer reset, variables, elements, blocks, applications, compatibility, layouts, system, modules, exceptions;`
         + `@import url("${ORIGIN}/fonts/fontawesome/css/all.min.css") layer(variables);`
-        + `@import url("${ORIGIN}/systems/tormenta20/tormenta20.css") layer(system);`
-        + MODULE_CSS.map((p) => `@import url("${ORIGIN}/${p}") layer(modules);`).join('');
+        + `@import url("${ORIGIN}/systems/tormenta20/tormenta20.css") layer(system);`;
       // Nossos ajustes ficam SEM layer (vencem todas as camadas).
       const overrides = fontFaces
         + `body{margin:0}`
@@ -112,7 +111,7 @@
         + `.window-content .item-control.item-create,.window-content .item-control.item-delete,`
         + `.window-content .item-control.item-edit,.window-content .item-dialog,.window-content .skill-create,`
         + `.window-content .skill-delete,.window-content .add-raca,.window-content .add-classe,`
-        + `.window-content .editor-edit,.window-content .config-button,`
+        + `.window-content .editor-edit,`
         + `.window-content .effect-control[data-action="create"],.window-content .effect-control[data-action="delete"],`
         + `.window-content .effect-control[data-action="edit"]{display:none !important}`;
       // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
