@@ -8,7 +8,8 @@
   <link id="manifest" rel="manifest" />
   <link rel="apple-touch-icon" id="apple-icon" />
   <style>
-    html, body { margin: 0; background: #1b1b1b; }
+    /* overscroll-behavior: sem elástico/puxar-pra-atualizar ao rolar; touch-action: sem zoom de duplo-toque. */
+    html, body { margin: 0; background: #1b1b1b; overscroll-behavior: none; touch-action: pan-x pan-y; }
     #status { font-family: system-ui, sans-serif; color: #eee; padding: 1rem; }
     #wrap { display: none; overflow: hidden; }
     #frame { border: 0; background: #fff; display: block; }
@@ -40,6 +41,8 @@
     if (token) {
       const mf = document.getElementById('manifest');
       if (mf) mf.href = '/api/manifest?t=' + encodeURIComponent(token);
+      const ai = document.getElementById('apple-icon');
+      if (ai) ai.href = '/api/icon?t=' + encodeURIComponent(token);
     }
     // Service worker (PWA instalável + offline).
     if ('serviceWorker' in navigator) {
@@ -78,16 +81,104 @@
         + `body{margin:0}`
         // o wrapper da ficha vem position:fixed do Foundry (janela flutuante) -> fora do fluxo -> body 150px -> corta.
         // força o filho direto do body (o wrapper, seja qual for a classe) a fluir e ter 900px.
-        + `body > *{position:static !important;inset:auto !important;transform:none !important;width:900px !important;max-width:100% !important;height:auto !important;max-height:none !important;margin:0 auto !important;overflow:visible !important}`
+        // min-width:0 anula o min-width:650px do sistema (.tormenta20.sheet.actor.character.tabbed)
+        // — era ELE que travava a ficha em 650px no celular (encolhia via scale -> fonte pequena).
+        + `body > *{position:static !important;inset:auto !important;transform:none !important;width:900px !important;max-width:100% !important;min-width:0 !important;height:auto !important;max-height:none !important;margin:0 auto !important;overflow:visible !important}`
         + `.app.tormenta20.sheet.actor .window-content{background-image:url(${ORIGIN}/ui/parchment.jpg)}`
-        // body.game vem position:fixed + overflow:hidden + height:100% do Foundry -> trava/corta. Anula (class-agnostic).
-        + `html{height:auto !important;overflow:visible !important}`
-        + `body{position:static !important;height:auto !important;min-height:0 !important;max-height:none !important;overflow:visible !important;display:block !important}`
+        // body.game vem position:fixed + height:100% do Foundry -> trava/corta. Anula (class-agnostic).
+        // overflow:hidden no html/body do IFRAME: zero scroll interno (sobras de arredondamento
+        // engoliam o 1º arrasto no celular) -> o gesto vai direto pra página externa.
+        + `html{height:auto !important;overflow:hidden !important}`
+        + `body{position:static !important;height:auto !important;min-height:0 !important;max-height:none !important;overflow:hidden !important;display:block !important}`
         + `.window-content,.sheet-body,.tab{height:auto !important;max-height:none !important;overflow:visible !important}`
         // Read-only: mata hover/click-feel em tudo; reabilita só as abas (navegação).
         + `.window-content{pointer-events:none}`
         + `.window-content .tabs,.window-content .tabs .item,.window-content nav.sheet-tabs,.window-content nav.sheet-tabs .item{pointer-events:auto;cursor:pointer}`
-        + `.window-content .item .item-summary{display:block !important}`;
+        // sem flash azul de toque no celular (tap highlight) nas abas/tudo.
+        + `*,.window-content *{-webkit-tap-highlight-color:transparent}`
+        // botões de criar item/poder/magia: edição pura — fora da ficha read-only (vazavam no inventário).
+        + `.window-content .item-create,.window-content .item-controls a.item-dialog,.window-content .effect-control[data-action="create"]{display:none !important}`
+        + `.window-content .item .item-summary{display:block !important}`
+        // Mobile (<900px): largura total + reflui em coluna única e DEIXA os flex encolherem
+        // (min-width:0 — senão estouram a largura e geram scroll horizontal). Auto-ajusta a qualquer tela.
+        + `@media (max-width:899px){`
+          + `body > *{width:100% !important}`
+          // sledgehammer: nenhum elemento estoura a largura do pai -> some o scroll horizontal.
+          + `.window-content *{min-width:0 !important;max-width:100% !important}`
+          + `.window-content .tab.attributes{flex-direction:column !important}`
+          + `.window-content .attributes-mid,.window-content .attributes-right{flex:1 1 100% !important;width:100% !important}`
+          // atributos FOR/DES/...: como no desktop — 6 na MESMA linha, encolhem juntos (sem mudar de lugar).
+          + `.window-content .ability-scores{flex-wrap:nowrap !important}`
+          + `.window-content .ability-scores .ability{flex:1 1 0 !important}`
+          // abas compactas (menos largura mínima = menos encolhimento da ficha).
+          + `.window-content nav.sheet-tabs{flex-wrap:wrap !important}`
+          + `.window-content nav.sheet-tabs .item{flex:1 1 30% !important;line-height:26px !important;padding:2px 4px !important;white-space:nowrap}`
+          // header (raça/origem/classe/divindade + PV/PM/Defesa): 2 por linha, sem rabo vazio.
+          + `.window-content .attributes.summary{flex-wrap:wrap !important}`
+          + `.window-content .attributes.summary li{flex:1 1 45% !important}`
+          + `.window-content ul.attributes,.window-content .sheet-header{flex-wrap:wrap !important}`
+          // corta o respiro: paddings/margens menores em tudo -> conteúdo mais denso, fonte maior pós-scale.
+          + `.window-content .sheet-header{gap:2px !important}`
+          // sem retrato no celular: libera largura -> PV/PM/Defesa cabem numa linha (o ícone do app já é o token).
+          + `.window-content .sheet-header img.profile{display:none !important}`
+          + `.window-content ul.attributes li.attribute{padding:1px 2px !important;margin:1px !important}`
+          + `.window-content .attribute-footer{padding:0 !important;margin:0 !important}`
+          + `.window-content input,.window-content select{padding:0 1px !important}`
+          + `.window-content .skills-list .skill{line-height:18px !important;padding:0 2px !important}`
+          // perícias: 1 coluna; o espaço nome→valor é flex (modular — estica/encolhe com a tela).
+          + `.window-content .skills-list .skill .item-name{flex:1 1 auto !important;width:auto !important}`
+          + `.window-content .skills-list .skill .item-total,.window-content .skills-list .skill .item-abl{flex:0 0 auto !important;width:auto !important;padding:0 3px !important}`
+          + `.window-content .traits{margin:0 !important}`
+          + `.window-content .tab{padding:2px !important}`
+          // margens de seção: tudo coladinho.
+          + `.window-content ul{margin:2px 0 !important}`
+          + `.window-content .sheet-header img.profile{max-width:90px !important}`
+          + `.window-content h1.charname{line-height:28px !important}`
+          + `.window-content h1.charname input{line-height:28px !important;height:28px !important}`
+          + `.window-content .header-details{padding:0 !important}`
+          + `.window-content .general-information{margin:0 !important}`
+          // densidade VERTICAL nas caixas (PV/PM/Defesa/atributos): alturas e line-heights comprimidos
+          // (vence o line-height inline congelado da captura via !important).
+          + `.window-content input,.window-content select{height:20px !important;line-height:20px !important}`
+          + `.window-content h4.box-title,.window-content .attribute-name{height:auto !important;line-height:14px !important;margin:1px 0 0 !important}`
+          + `.window-content .attribute-value{line-height:20px !important}`
+          + `.window-content .attribute-value input{height:20px !important;font-size:16px !important}`
+          + `.window-content footer.attribute-footer input,.window-content footer.attribute-footer select{height:16px !important;line-height:16px !important;font-size:11px !important}`
+          + `.window-content .ability .atributo-value{line-height:18px !important}`
+          + `.window-content .ability footer input{height:16px !important;line-height:16px !important;font-size:11px !important}`
+          + `.window-content .attributes.summary li{line-height:18px !important}`
+          + `.window-content .attributes.summary input{height:18px !important}`
+          // densidade HORIZONTAL: margens/paddings laterais no osso; inputs abraçam o conteúdo.
+          + `.window-content ul.attributes li.attribute{margin:0 1px !important}`
+          + `.window-content .ability{margin:0 1px !important;padding:0 !important}`
+          + `.window-content .attribute-value.multiple input{flex:0 1 44px !important;text-align:center}`
+          + `.window-content .attribute-value .sep{flex:0 0 auto !important;margin:0 2px}`
+          + `.window-content footer.attribute-footer input{max-width:70px !important;margin:0 auto !important}`
+          + `.window-content .attributes.summary li{padding:0 3px !important}`
+          + `.window-content .traits > div,.window-content .traits .flexcol{margin:1px 0 !important}`
+          // magias/poderes: colunas Escola/Ativação com largura própria (nowrap + fonte menor) —
+          // sem sobrepor o texto da coluna vizinha.
+          + `.window-content .item-type,.window-content .item-activation{flex:0 0 auto !important;width:auto !important;white-space:nowrap !important;font-size:12px !important;padding:0 3px !important;overflow:hidden !important}`
+          + `.window-content .item-toggles{flex:0 0 auto !important;width:auto !important;padding:0 2px !important}`
+          // listas de tags (imunidades/resistências/etc.): flex com WRAP — quebram linha em vez de
+          // segurar a largura mínima da ficha (9 imunidades numa linha = ~650px de gargalo).
+          + `.window-content .trait-list{margin:0 !important;padding:0 !important;display:flex !important;flex-wrap:wrap !important;gap:2px !important}`
+          + `.window-content .trait-list li{flex:0 0 auto !important}`
+          // fonte MAIOR nos textos principais (vence a tipografia congelada via !important).
+          + `.window-content .skills-list .skill .item-name span{font-size:15px !important}`
+          + `.window-content .skills-list .skill .item-total span{font-size:15px !important}`
+          + `.window-content .skills-list .skill{line-height:20px !important}`
+          + `.window-content .attributes.summary li,.window-content .attributes.summary input,.window-content .attributes.summary a{font-size:15px !important}`
+          + `.window-content .traits label,.window-content .traits .tag,.window-content .traits .speedtag{font-size:14px !important}`
+          // 18px no valor: inputs (PV/PM) E o texto direto (Defesa é div, não input).
+          + `.window-content .attribute-value,.window-content .attribute-value input{font-size:18px !important}`
+          // PV/PM/Defesa: caixas com largura DE CONTEÚDO (título define), juntas no centro — sem esticar.
+          + `.window-content ul.attributes:not(.summary){justify-content:center !important}`
+          + `.window-content ul.attributes li.attribute{flex:0 1 auto !important;padding:0 2px !important}`
+          + `.window-content ul.attributes li.attribute .attribute-name{white-space:nowrap !important;font-size:14px !important;width:auto !important}`
+          + `.window-content ul.attributes li.attribute .attribute-value{width:auto !important;justify-content:center !important}`
+          + `.window-content ul.attributes li.attribute footer select{max-width:56px !important;font-size:11px !important}`
+        + `}`;
       // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
       // > .window-content) vindo da captura.
       return `<!doctype html><html lang="pt-br"><head><meta charset="utf-8">`
@@ -108,15 +199,42 @@
       const doc = frame.contentDocument;
       if (!doc || !doc.documentElement) return;
       frame.style.transform = 'none';
-      frame.style.width = DESIGN_W + 'px';
-      frame.style.height = 'auto';
-      const h = doc.documentElement.scrollHeight;
-      frame.style.height = h + 'px';
-      const scale = Math.min(1, window.innerWidth / DESIGN_W);
       frame.style.transformOrigin = 'top left';
-      frame.style.transform = 'scale(' + scale + ')';
-      wrap.style.width = (DESIGN_W * scale) + 'px';
-      wrap.style.height = (h * scale) + 'px';
+      const vw = window.innerWidth;
+      if (vw < DESIGN_W) {
+        // Celular: o CSS (media query) reflui a ficha; ela encolhe até a largura NATURAL mínima
+        // dela (pode ainda passar de vw, ex.: ~600px). Medimos essa largura, fixamos o iframe nela
+        // (assim não há scroll interno) e ESCALAMOS pra caber em vw. Ficha inteira, sem arrastar.
+        frame.style.width = vw + 'px';
+        frame.style.height = 'auto';
+        const sw = doc.documentElement.scrollWidth;
+        // ?debug=1: lista os elementos-folha que seguram a largura mínima NESTE momento (antes do
+        // scale) — é o que define o quanto a ficha encolhe. Roda no contexto top do console.
+        if (new URLSearchParams(location.search).has('debug')) {
+          const TH = sw - 12;
+          const big = [...doc.querySelectorAll('*')].filter((e) => e.scrollWidth >= TH);
+          const leaves = big.filter((e) => ![...e.children].some((c) => c.scrollWidth >= TH));
+          console.log('[t20-debug] natW=' + sw + ' vw=' + vw + '\n'
+            + leaves.map((e) => (e.tagName + '.' + (e.className || '')).slice(0, 70) + ' sw=' + e.scrollWidth).join('\n'));
+        }
+        const natW = Math.max(vw, sw);
+        frame.style.width = natW + 'px';
+        const h = doc.documentElement.scrollHeight;
+        frame.style.height = h + 'px';
+        const scale = vw / natW;
+        frame.style.transformOrigin = 'top left';
+        frame.style.transform = 'scale(' + scale + ')';
+        wrap.style.width = vw + 'px';
+        wrap.style.height = (h * scale) + 'px';
+      } else {
+        // Desktop: largura de design fixa, tamanho real (sem encolher).
+        frame.style.width = DESIGN_W + 'px';
+        frame.style.height = 'auto';
+        const h = doc.documentElement.scrollHeight;
+        frame.style.height = h + 'px';
+        wrap.style.width = DESIGN_W + 'px';
+        wrap.style.height = h + 'px';
+      }
     }
     window.addEventListener('resize', fit);
 
