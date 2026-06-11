@@ -110,9 +110,10 @@
         // força o filho direto do body (o wrapper, seja qual for a classe) a fluir e ter 900px.
         + `body > *{position:static !important;inset:auto !important;transform:none !important;width:900px !important;max-width:100% !important;height:auto !important;max-height:none !important;margin:0 auto !important;overflow:visible !important}`
         + `.app.tormenta20.sheet.actor .window-content{background-image:url(${ORIGIN}/ui/parchment.jpg)}`
-        // body.game traz overflow:hidden/height:100% do Foundry — anula pra ficha fluir e a página rolar.
-        + `body{height:auto !important;overflow:visible !important;display:block !important}`
-        + `.app.tormenta20.sheet.actor,.app.tormenta20.sheet.actor .window-content,.app.tormenta20.sheet.actor .sheet-body,.app.tormenta20.sheet.actor .tab{height:auto !important;max-height:none !important;overflow:visible !important}`
+        // body.game vem position:fixed + overflow:hidden + height:100% do Foundry -> trava/corta. Anula (class-agnostic).
+        + `html{height:auto !important;overflow:visible !important}`
+        + `body{position:static !important;height:auto !important;min-height:0 !important;max-height:none !important;overflow:visible !important;display:block !important}`
+        + `.window-content,.sheet-body,.tab{height:auto !important;max-height:none !important;overflow:visible !important}`
         // Read-only: mata hover/click-feel em tudo; reabilita só as abas (navegação).
         + `.window-content{pointer-events:none}`
         + `.window-content .tabs,.window-content .tabs .item,.window-content nav.sheet-tabs,.window-content nav.sheet-tabs .item{pointer-events:auto;cursor:pointer}`
