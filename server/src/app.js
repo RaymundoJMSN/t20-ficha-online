@@ -114,6 +114,37 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
     res.on('close', () => clearInterval(ping));
   });
 
+  app.get('/api/manifest', (req, res) => {
+    const token = typeof req.query.t === 'string' ? req.query.t : getBearerToken(req);
+    if (!token) return res.status(401).json({ error: 'missing token' });
+    const player = db.getActivePlayerByToken(token);
+    if (!player) return res.status(401).json({ error: 'invalid token' });
+    const character = db.getCharacter(player.characterId);
+    if (!character) return res.status(404).json({ error: 'not synced yet' });
+
+    const fullName = character.name || 'Ficha';
+    const shortName = fullName.trim().split(/\s+/)[0] || 'Ficha';
+    const data = character.data || {};
+    const rawIcon = data?.prototypeToken?.texture?.src || data?.img || 'ui/parchment.jpg';
+    const iconSrc = '/' + String(rawIcon).replace(/^\/+/, '');
+
+    res.type('application/manifest+json');
+    res.json({
+      name: fullName,
+      short_name: shortName,
+      start_url: '/?t=' + encodeURIComponent(token),
+      scope: '/',
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#1b1b1b',
+      theme_color: '#1b1b1b',
+      icons: [
+        { src: iconSrc, sizes: '192x192', type: 'image/webp', purpose: 'any' },
+        { src: iconSrc, sizes: '512x512', type: 'image/webp', purpose: 'any maskable' },
+      ],
+    });
+  });
+
   app.use((err, _req, res, _next) => {
     console.error(err);
     res.status(500).json({ error: 'internal error' });
