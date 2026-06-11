@@ -97,7 +97,7 @@
         // sem flash azul de toque no celular (tap highlight) nas abas/tudo.
         + `*,.window-content *{-webkit-tap-highlight-color:transparent}`
         // botões de criar item/poder/magia: edição pura — fora da ficha read-only (vazavam no inventário).
-        + `.window-content a.item-control.item-create,.window-content .item-controls a.item-dialog,.window-content .effect-control[data-action="create"]{display:none !important}`
+        + `.window-content .item-create,.window-content .item-controls a.item-dialog,.window-content .effect-control[data-action="create"]{display:none !important}`
         + `.window-content .item .item-summary{display:block !important}`
         // Mobile (<900px): largura total + reflui em coluna única e DEIXA os flex encolherem
         // (min-width:0 — senão estouram a largura e geram scroll horizontal). Auto-ajusta a qualquer tela.
@@ -156,6 +156,10 @@
           + `.window-content footer.attribute-footer input{max-width:70px !important;margin:0 auto !important}`
           + `.window-content .attributes.summary li{padding:0 3px !important}`
           + `.window-content .traits > div,.window-content .traits .flexcol{margin:1px 0 !important}`
+          // magias/poderes: colunas Escola/Ativação com largura própria (nowrap + fonte menor) —
+          // sem sobrepor o texto da coluna vizinha.
+          + `.window-content .item-type,.window-content .item-activation{flex:0 0 auto !important;width:auto !important;white-space:nowrap !important;font-size:12px !important;padding:0 3px !important;overflow:hidden !important}`
+          + `.window-content .item-toggles{flex:0 0 auto !important;width:auto !important;padding:0 2px !important}`
           // listas de tags (imunidades/resistências/etc.): flex com WRAP — quebram linha em vez de
           // segurar a largura mínima da ficha (9 imunidades numa linha = ~650px de gargalo).
           + `.window-content .trait-list{margin:0 !important;padding:0 !important;display:flex !important;flex-wrap:wrap !important;gap:2px !important}`
