@@ -155,6 +155,12 @@
           + `.window-content .attributes.summary li,.window-content .attributes.summary input,.window-content .attributes.summary a{font-size:15px !important}`
           + `.window-content .traits label,.window-content .traits .tag,.window-content .traits .speedtag{font-size:14px !important}`
           + `.window-content .attribute-value input{font-size:18px !important}`
+          // PV/PM/Defesa: caixas com largura DE CONTEÚDO (título define), juntas no centro — sem esticar.
+          + `.window-content ul.attributes:not(.summary){justify-content:center !important}`
+          + `.window-content ul.attributes li.attribute{flex:0 1 auto !important;padding:0 2px !important}`
+          + `.window-content ul.attributes li.attribute .attribute-name{white-space:nowrap !important;font-size:14px !important;width:auto !important}`
+          + `.window-content ul.attributes li.attribute .attribute-value{width:auto !important;justify-content:center !important}`
+          + `.window-content ul.attributes li.attribute footer select{max-width:56px !important;font-size:11px !important}`
         + `}`;
       // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
       // > .window-content) vindo da captura.
