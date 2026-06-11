@@ -3,9 +3,9 @@
 //  - SHELL: a própria página do viewer (network-first, cai pro cache offline).
 //  - ASSETS: CSS/fontes/imagens do Foundry servidos via proxy (cache-first, imutáveis).
 //  - SHEET: /api/sheet (network-first; offline usa a última ficha cacheada).
-const SHELL_CACHE = 't20-shell-v2';
-const ASSET_CACHE = 't20-assets-v2';
-const SHEET_CACHE = 't20-sheet-v2';
+const SHELL_CACHE = 't20-shell-v3';
+const ASSET_CACHE = 't20-assets-v3';
+const SHEET_CACHE = 't20-sheet-v3';
 
 const ASSET_PREFIXES = ['/css/', '/systems/', '/fonts/', '/ui/', '/tokenizer/', '/icons/', '/modules/', '/scripts/', '/sounds/', '/worlds/'];
 

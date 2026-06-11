@@ -127,14 +127,20 @@
       frame.style.transformOrigin = 'top left';
       const vw = window.innerWidth;
       if (vw < DESIGN_W) {
-        // Celular: largura do dispositivo, SEM escala. O CSS (media query) reflui a ficha
-        // em coluna única → texto no tamanho real (legível), página rola na vertical.
+        // Celular: o CSS (media query) reflui a ficha; ela encolhe até a largura NATURAL mínima
+        // dela (pode ainda passar de vw, ex.: ~600px). Medimos essa largura, fixamos o iframe nela
+        // (assim não há scroll interno) e ESCALAMOS pra caber em vw. Ficha inteira, sem arrastar.
         frame.style.width = vw + 'px';
         frame.style.height = 'auto';
+        const natW = Math.max(vw, doc.documentElement.scrollWidth);
+        frame.style.width = natW + 'px';
         const h = doc.documentElement.scrollHeight;
         frame.style.height = h + 'px';
+        const scale = vw / natW;
+        frame.style.transformOrigin = 'top left';
+        frame.style.transform = 'scale(' + scale + ')';
         wrap.style.width = vw + 'px';
-        wrap.style.height = h + 'px';
+        wrap.style.height = (h * scale) + 'px';
       } else {
         // Desktop: largura de design fixa, tamanho real (sem encolher).
         frame.style.width = DESIGN_W + 'px';
