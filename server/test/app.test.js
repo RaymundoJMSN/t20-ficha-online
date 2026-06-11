@@ -263,9 +263,10 @@ describe('GET /api/manifest', () => {
     db.close();
   });
 
-  it('GET /api/icon devolve SVG com o token embutido', async () => {
+  it('GET /api/icon devolve SVG com o token embutido em base64', async () => {
     const db = createDb(':memory:');
-    const app = createApp({ db, syncSecret: SECRET, sse: createSseHub() });
+    const app = createApp({ db, syncSecret: SECRET, sse: createSseHub(),
+      fetchAsset: async () => Buffer.from('FAKEIMG') });
     const token = 'tok-icon-1';
     db.upsertPlayer({ characterId: 'ci', name: 'Behrtio', token, createdAt: Date.now() });
     db.upsertCharacter({ id: 'ci', name: 'Behrtio',
@@ -276,7 +277,7 @@ describe('GET /api/manifest', () => {
     expect(res.headers['content-type']).toContain('image/svg+xml');
     const svg = res.text || (res.body && res.body.toString ? res.body.toString() : '');
     expect(svg).toContain('<svg');
-    expect(svg).toContain('/tokenizer/pc-images/behrtio.webp');
+    expect(svg).toContain('data:image/webp;base64,' + Buffer.from('FAKEIMG').toString('base64'));
     db.close();
   });
 

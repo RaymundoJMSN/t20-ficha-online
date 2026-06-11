@@ -1,6 +1,21 @@
 import express from 'express';
 import cors from 'cors';
 import { timingSafeEqual, randomBytes } from 'node:crypto';
+import http from 'node:http';
+
+// Busca um asset do Foundry (mesmo PC) para embutir no ícone PWA. SVG usado como ícone de app
+// NÃO carrega imagem externa (segurança) — por isso embutimos o token em base64.
+function defaultFetchAsset(baseUrl) {
+  return (assetPath) => new Promise((resolve, reject) => {
+    const url = baseUrl.replace(/\/+$/, '') + '/' + String(assetPath).replace(/^\/+/, '');
+    http.get(url, (r) => {
+      if (r.statusCode !== 200) { r.resume(); return reject(new Error('status ' + r.statusCode)); }
+      const chunks = [];
+      r.on('data', (c) => chunks.push(c));
+      r.on('end', () => resolve(Buffer.concat(chunks)));
+    }).on('error', reject);
+  });
+}
 
 function safeCompare(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length === 0 || b.length === 0) {
@@ -23,7 +38,9 @@ function getBearerToken(req) {
 }
 
 export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMakeToken,
-  sse = { broadcast() {}, subscribe() {}, count() { return 0; } } }) {
+  sse = { broadcast() {}, subscribe() {}, count() { return 0; } },
+  foundryAssetUrl = process.env.FOUNDRY_ASSET_URL || 'http://127.0.0.1:30000',
+  fetchAsset = defaultFetchAsset(foundryAssetUrl) }) {
   const app = express();
   app.use(cors({ origin: allowedOrigin || true }));
   app.use(express.json({ limit: '10mb' }));
@@ -145,9 +162,10 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
     });
   });
 
-  // Ícone PWA com padding: token centrado (safe zone ~75%) sobre fundo escuro arredondado, em SVG.
-  // Evita que a máscara circular do iOS/Android corte a arte do token.
-  app.get('/api/icon', (req, res) => {
+  // Ícone PWA: token centrado com padding sobre fundo escuro arredondado, em SVG. O token é
+  // EMBUTIDO em base64 (ícone de app não carrega imagem externa -> senão fica preto). O padding
+  // garante que a máscara redonda do iOS/Android corte o fundo, não a arte.
+  app.get('/api/icon', async (req, res) => {
     const token = typeof req.query.t === 'string' ? req.query.t : getBearerToken(req);
     if (!token) return res.status(401).json({ error: 'missing token' });
     const player = db.getActivePlayerByToken(token);
@@ -156,13 +174,22 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
     if (!character) return res.status(404).json({ error: 'not synced yet' });
 
     const data = character.data || {};
-    const rawIcon = data?.prototypeToken?.texture?.src || data?.img || 'ui/parchment.jpg';
-    const iconSrc = ('/' + String(rawIcon).replace(/^\/+/, ''))
-      .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const rawIcon = String(data?.prototypeToken?.texture?.src || data?.img || 'ui/parchment.jpg').replace(/^\/+/, '');
+
+    let image = '';
+    try {
+      const buf = await fetchAsset(rawIcon);
+      const ext = (rawIcon.split('.').pop() || '').toLowerCase();
+      const mime = ext === 'png' ? 'image/png' : (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg' : 'image/webp';
+      const dataUri = `data:${mime};base64,${buf.toString('base64')}`;
+      image = `<image href="${dataUri}" x="56" y="56" width="400" height="400" preserveAspectRatio="xMidYMid slice"/>`;
+    } catch (err) {
+      console.warn('t20 | icon: falha ao buscar token, ícone só com fundo', err?.message);
+    }
 
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">'
       + '<rect width="512" height="512" rx="80" fill="#1b1b1b"/>'
-      + `<image href="${iconSrc}" x="72" y="72" width="368" height="368" preserveAspectRatio="xMidYMid meet"/>`
+      + image
       + '</svg>';
     res.type('image/svg+xml');
     res.set('Cache-Control', 'no-cache');
