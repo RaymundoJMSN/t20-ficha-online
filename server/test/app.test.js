@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { createDb } from '../src/db.js';
+import { createSseHub } from '../src/sse.js';
 
 const SECRET = 'test-secret';
 
@@ -216,6 +217,29 @@ describe('html no fluxo sync->sheet', () => {
       .send({ characterId: 'a1', name: 'Arsenal', data: { lvl: 3 }, html: '<form>oi</form>' }).expect(200);
     const res = await request(app).get('/api/sheet').set('Authorization', `Bearer ${token}`).expect(200);
     expect(res.body.html).toBe('<form>oi</form>');
+  });
+});
+
+describe('GET /api/stream', () => {
+  it('GET /api/stream sem token responde 401', async () => {
+    const db = createDb(':memory:');
+    const app = createApp({ db, syncSecret: SECRET, sse: createSseHub() });
+    const res = await request(app).get('/api/stream');
+    expect(res.status).toBe(401);
+    db.close();
+  });
+
+  it('POST /api/sync dispara broadcast pro personagem', async () => {
+    const db = createDb(':memory:');
+    const hub = createSseHub();
+    let broadcasted = null;
+    const spyHub = { ...hub, broadcast: (id) => { broadcasted = id; } };
+    const app = createApp({ db, syncSecret: SECRET, sse: spyHub });
+    await request(app).post('/api/sync')
+      .set('x-sync-secret', SECRET)
+      .send({ characterId: 'c1', name: 'Foo', data: { a: 1 } });
+    expect(broadcasted).toBe('c1');
+    db.close();
   });
 });
 

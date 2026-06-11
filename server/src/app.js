@@ -22,7 +22,8 @@ function getBearerToken(req) {
   return match ? match[1].trim() : null;
 }
 
-export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMakeToken }) {
+export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMakeToken,
+  sse = { broadcast() {}, subscribe() {}, count() { return 0; } } }) {
   const app = express();
   app.use(cors({ origin: allowedOrigin || true }));
   app.use(express.json({ limit: '10mb' }));
@@ -38,6 +39,7 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
     }
     try {
       db.upsertCharacter({ id: characterId, name, data, html: html ?? null, updatedAt: Date.now() });
+      sse.broadcast(characterId);
       return res.json({ ok: true });
     } catch (err) {
       console.error('upsertCharacter failed', err);
@@ -98,6 +100,18 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
       console.error('getSheet failed', err);
       return res.status(500).json({ error: 'internal error' });
     }
+  });
+
+  app.get('/api/stream', (req, res) => {
+    const token = getBearerToken(req) || (typeof req.query.t === 'string' ? req.query.t : null);
+    if (!token) return res.status(401).json({ error: 'missing token' });
+    const player = db.getActivePlayerByToken(token);
+    if (!player) return res.status(401).json({ error: 'invalid token' });
+    req.socket.setTimeout(0);
+    res.setHeader('Connection', 'keep-alive');
+    sse.subscribe(player.characterId, res);
+    const ping = setInterval(() => { try { res.write(':ping\n\n'); } catch {} }, 25000);
+    res.on('close', () => clearInterval(ping));
   });
 
   app.use((err, _req, res, _next) => {
