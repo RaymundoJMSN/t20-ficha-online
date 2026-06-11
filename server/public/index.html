@@ -85,9 +85,11 @@
         // — era ELE que travava a ficha em 650px no celular (encolhia via scale -> fonte pequena).
         + `body > *{position:static !important;inset:auto !important;transform:none !important;width:900px !important;max-width:100% !important;min-width:0 !important;height:auto !important;max-height:none !important;margin:0 auto !important;overflow:visible !important}`
         + `.app.tormenta20.sheet.actor .window-content{background-image:url(${ORIGIN}/ui/parchment.jpg)}`
-        // body.game vem position:fixed + overflow:hidden + height:100% do Foundry -> trava/corta. Anula (class-agnostic).
-        + `html{height:auto !important;overflow:visible !important}`
-        + `body{position:static !important;height:auto !important;min-height:0 !important;max-height:none !important;overflow:visible !important;display:block !important}`
+        // body.game vem position:fixed + height:100% do Foundry -> trava/corta. Anula (class-agnostic).
+        // overflow:hidden no html/body do IFRAME: zero scroll interno (sobras de arredondamento
+        // engoliam o 1º arrasto no celular) -> o gesto vai direto pra página externa.
+        + `html{height:auto !important;overflow:hidden !important}`
+        + `body{position:static !important;height:auto !important;min-height:0 !important;max-height:none !important;overflow:hidden !important;display:block !important}`
         + `.window-content,.sheet-body,.tab{height:auto !important;max-height:none !important;overflow:visible !important}`
         // Read-only: mata hover/click-feel em tudo; reabilita só as abas (navegação).
         + `.window-content{pointer-events:none}`
