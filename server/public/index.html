@@ -80,7 +80,9 @@
         + `body{margin:0}`
         // o wrapper da ficha vem position:fixed do Foundry (janela flutuante) -> fora do fluxo -> body 150px -> corta.
         // força o filho direto do body (o wrapper, seja qual for a classe) a fluir e ter 900px.
-        + `body > *{position:static !important;inset:auto !important;transform:none !important;width:900px !important;max-width:100% !important;height:auto !important;max-height:none !important;margin:0 auto !important;overflow:visible !important}`
+        // min-width:0 anula o min-width:650px do sistema (.tormenta20.sheet.actor.character.tabbed)
+        // — era ELE que travava a ficha em 650px no celular (encolhia via scale -> fonte pequena).
+        + `body > *{position:static !important;inset:auto !important;transform:none !important;width:900px !important;max-width:100% !important;min-width:0 !important;height:auto !important;max-height:none !important;margin:0 auto !important;overflow:visible !important}`
         + `.app.tormenta20.sheet.actor .window-content{background-image:url(${ORIGIN}/ui/parchment.jpg)}`
         // body.game vem position:fixed + overflow:hidden + height:100% do Foundry -> trava/corta. Anula (class-agnostic).
         + `html{height:auto !important;overflow:visible !important}`
