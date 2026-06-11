@@ -170,7 +170,8 @@
           + `.window-content .skills-list .skill{line-height:20px !important}`
           + `.window-content .attributes.summary li,.window-content .attributes.summary input,.window-content .attributes.summary a{font-size:15px !important}`
           + `.window-content .traits label,.window-content .traits .tag,.window-content .traits .speedtag{font-size:14px !important}`
-          + `.window-content .attribute-value input{font-size:18px !important}`
+          // 18px no valor: inputs (PV/PM) E o texto direto (Defesa é div, não input).
+          + `.window-content .attribute-value,.window-content .attribute-value input{font-size:18px !important}`
           // PV/PM/Defesa: caixas com largura DE CONTEÚDO (título define), juntas no centro — sem esticar.
           + `.window-content ul.attributes:not(.summary){justify-content:center !important}`
           + `.window-content ul.attributes li.attribute{flex:0 1 auto !important;padding:0 2px !important}`
