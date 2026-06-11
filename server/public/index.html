@@ -8,7 +8,8 @@
   <link id="manifest" rel="manifest" />
   <link rel="apple-touch-icon" id="apple-icon" />
   <style>
-    html, body { margin: 0; background: #1b1b1b; }
+    /* overscroll-behavior: sem elástico/puxar-pra-atualizar ao rolar; touch-action: sem zoom de duplo-toque. */
+    html, body { margin: 0; background: #1b1b1b; overscroll-behavior: none; touch-action: pan-x pan-y; }
     #status { font-family: system-ui, sans-serif; color: #eee; padding: 1rem; }
     #wrap { display: none; overflow: hidden; }
     #frame { border: 0; background: #fff; display: block; }
