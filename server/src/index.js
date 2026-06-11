@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDb } from './db.js';
 import { createApp } from './app.js';
+import { createSseHub } from './sse.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -20,10 +21,12 @@ const port = Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 8731;
 const host = process.env.BIND_HOST || '127.0.0.1';
 
 const db = createDb(process.env.DB_PATH || path.join(__dirname, '..', 'data.sqlite'));
+const sse = createSseHub();
 const app = createApp({
   db,
   syncSecret: process.env.SYNC_SECRET,
   allowedOrigin: process.env.ALLOWED_ORIGIN,
+  sse,
 });
 
 app.use(express.static(path.join(__dirname, '..', 'public')));

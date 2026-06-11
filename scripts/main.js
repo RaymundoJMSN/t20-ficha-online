@@ -60,7 +60,10 @@ Hooks.on('deleteActor', (actor) => forgetActor(actor.id));
 
 Hooks.once('ready', async () => {
   const mod = game.modules.get(MODULE_ID);
-  if (mod) mod.api = { syncActor, openPanel: () => new PanelApp().render(true) };
+  if (mod) mod.api = {
+    syncActor,
+    openPanel: () => new PanelApp().render(true),
+  };
 
   if (!game.user?.isGM) return;
   const published = game.actors.filter((a) => isPublished(a));

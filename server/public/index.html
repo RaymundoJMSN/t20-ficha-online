@@ -4,6 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>T20 Ficha Online</title>
+  <meta name="theme-color" content="#1b1b1b" />
+  <link id="manifest" rel="manifest" />
+  <link rel="apple-touch-icon" id="apple-icon" />
   <style>
     html, body { margin: 0; background: #1b1b1b; }
     #status { font-family: system-ui, sans-serif; color: #eee; padding: 1rem; }
@@ -32,6 +35,18 @@
       history.replaceState({}, '', url.pathname);
     }
     const token = localStorage.getItem(STORAGE_KEY);
+
+    // Manifest dinâmico (nome = primeiro nome, ícone = token) — precisa do token na URL.
+    if (token) {
+      const mf = document.getElementById('manifest');
+      if (mf) mf.href = '/api/manifest?t=' + encodeURIComponent(token);
+    }
+    // Service worker (PWA instalável + offline).
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('SW falhou', e));
+      });
+    }
 
     // Fontes que o Foundry cria via JS (CONFIG.fontDefinitions) — recriadas como @font-face.
     // Arquivos servidos pelo proxy /fonts (Caddy -> Foundry). [family, caminho, peso]
@@ -105,6 +120,27 @@
     }
     window.addEventListener('resize', fit);
 
+    let es = null;
+    function subscribeLive() {
+      if (!token || es) return;
+      es = new EventSource('/api/stream?t=' + encodeURIComponent(token));
+      es.addEventListener('update', () => { reloadSheet(); });
+      es.onerror = () => { /* EventSource reconecta sozinho */ };
+    }
+
+    // re-busca só a ficha e re-injeta no iframe, sem recriar EventSource nem SW.
+    async function reloadSheet() {
+      try {
+        const res = await fetch('/api/sheet', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json.html) {
+          frame.addEventListener('load', () => { wireTabs(); fit(); setTimeout(fit, 400); }, { once: true });
+          frame.srcdoc = buildDoc(json.html);
+        }
+      } catch { /* offline: ignora, fica com o que tá */ }
+    }
+
     function wireTabs() {
       const doc = frame.contentDocument;
       if (!doc) return;
@@ -141,6 +177,7 @@
           frame.srcdoc = buildDoc(json.html);
           statusEl.style.display = 'none';
           wrap.style.display = 'block';
+          subscribeLive();
         } else {
           // snapshot antigo sem html: cai pro JSON cru
           statusEl.textContent = `Ficha de ${json.name} (JSON — re-sincronize no Foundry para a ficha renderizada).`;

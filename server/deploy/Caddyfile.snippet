@@ -15,7 +15,10 @@ t20.raynathus.com.br {
 		}
 	}
 
+	# flush_interval -1: repassa cada chunk na hora (necessário pro SSE /api/stream).
 	handle {
-		reverse_proxy 127.0.0.1:8731
+		reverse_proxy 127.0.0.1:8731 {
+			flush_interval -1
+		}
 	}
 }

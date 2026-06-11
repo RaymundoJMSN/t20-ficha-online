@@ -21,6 +21,7 @@
         {{#if this.published}}
         <span class="t20fo-actions">
           <button type="button" data-action="copy" data-link="{{this.link}}"><i class="fas fa-copy"></i> Copiar link</button>
+          <button type="button" data-action="resync" data-actor-id="{{this.id}}" title="Re-sincronizar (mesmo link)"><i class="fas fa-rotate"></i></button>
           <button type="button" data-action="revoke" data-actor-id="{{this.id}}"><i class="fas fa-ban"></i> Revogar</button>
         </span>
         {{/if}}

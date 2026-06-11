@@ -22,7 +22,8 @@ function getBearerToken(req) {
   return match ? match[1].trim() : null;
 }
 
-export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMakeToken }) {
+export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMakeToken,
+  sse = { broadcast() {}, subscribe() {}, count() { return 0; } } }) {
   const app = express();
   app.use(cors({ origin: allowedOrigin || true }));
   app.use(express.json({ limit: '10mb' }));
@@ -38,6 +39,7 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
     }
     try {
       db.upsertCharacter({ id: characterId, name, data, html: html ?? null, updatedAt: Date.now() });
+      sse.broadcast(characterId);
       return res.json({ ok: true });
     } catch (err) {
       console.error('upsertCharacter failed', err);
@@ -98,6 +100,49 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
       console.error('getSheet failed', err);
       return res.status(500).json({ error: 'internal error' });
     }
+  });
+
+  app.get('/api/stream', (req, res) => {
+    const token = getBearerToken(req) || (typeof req.query.t === 'string' ? req.query.t : null);
+    if (!token) return res.status(401).json({ error: 'missing token' });
+    const player = db.getActivePlayerByToken(token);
+    if (!player) return res.status(401).json({ error: 'invalid token' });
+    req.socket.setTimeout(0);
+    res.setHeader('Connection', 'keep-alive');
+    sse.subscribe(player.characterId, res);
+    const ping = setInterval(() => { try { res.write(':ping\n\n'); } catch {} }, 25000);
+    res.on('close', () => clearInterval(ping));
+  });
+
+  app.get('/api/manifest', (req, res) => {
+    const token = typeof req.query.t === 'string' ? req.query.t : getBearerToken(req);
+    if (!token) return res.status(401).json({ error: 'missing token' });
+    const player = db.getActivePlayerByToken(token);
+    if (!player) return res.status(401).json({ error: 'invalid token' });
+    const character = db.getCharacter(player.characterId);
+    if (!character) return res.status(404).json({ error: 'not synced yet' });
+
+    const fullName = character.name || 'Ficha';
+    const shortName = fullName.trim().split(/\s+/)[0] || 'Ficha';
+    const data = character.data || {};
+    const rawIcon = data?.prototypeToken?.texture?.src || data?.img || 'ui/parchment.jpg';
+    const iconSrc = '/' + String(rawIcon).replace(/^\/+/, '');
+
+    res.type('application/manifest+json');
+    res.json({
+      name: fullName,
+      short_name: shortName,
+      start_url: '/?t=' + encodeURIComponent(token),
+      scope: '/',
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#1b1b1b',
+      theme_color: '#1b1b1b',
+      icons: [
+        { src: iconSrc, sizes: '192x192', type: 'image/webp', purpose: 'any' },
+        { src: iconSrc, sizes: '512x512', type: 'image/webp', purpose: 'any maskable' },
+      ],
+    });
   });
 
   app.use((err, _req, res, _next) => {

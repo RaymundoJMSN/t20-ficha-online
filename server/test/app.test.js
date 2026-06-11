@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { createDb } from '../src/db.js';
+import { createSseHub } from '../src/sse.js';
 
 const SECRET = 'test-secret';
 
@@ -216,6 +217,58 @@ describe('html no fluxo sync->sheet', () => {
       .send({ characterId: 'a1', name: 'Arsenal', data: { lvl: 3 }, html: '<form>oi</form>' }).expect(200);
     const res = await request(app).get('/api/sheet').set('Authorization', `Bearer ${token}`).expect(200);
     expect(res.body.html).toBe('<form>oi</form>');
+  });
+});
+
+describe('GET /api/stream', () => {
+  it('GET /api/stream sem token responde 401', async () => {
+    const db = createDb(':memory:');
+    const app = createApp({ db, syncSecret: SECRET, sse: createSseHub() });
+    const res = await request(app).get('/api/stream');
+    expect(res.status).toBe(401);
+    db.close();
+  });
+
+  it('POST /api/sync dispara broadcast pro personagem', async () => {
+    const db = createDb(':memory:');
+    const hub = createSseHub();
+    let broadcasted = null;
+    const spyHub = { ...hub, broadcast: (id) => { broadcasted = id; } };
+    const app = createApp({ db, syncSecret: SECRET, sse: spyHub });
+    await request(app).post('/api/sync')
+      .set('x-sync-secret', SECRET)
+      .send({ characterId: 'c1', name: 'Foo', data: { a: 1 } });
+    expect(broadcasted).toBe('c1');
+    db.close();
+  });
+});
+
+describe('GET /api/manifest', () => {
+  it('GET /api/manifest devolve nome curto e ícone do token', async () => {
+    const db = createDb(':memory:');
+    const app = createApp({ db, syncSecret: SECRET, sse: createSseHub() });
+    const token = 'tok-manifest-1';
+    db.upsertPlayer({ characterId: 'c9', name: 'Behrtio Osteon', token, createdAt: Date.now() });
+    db.upsertCharacter({ id: 'c9', name: 'Behrtio Osteon',
+      data: { img: 'a.webp', prototypeToken: { texture: { src: 'tokenizer/pc-images/behrtio.webp' } } },
+      html: '<div></div>', updatedAt: Date.now() });
+    const res = await request(app).get('/api/manifest?t=' + token);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('manifest');
+    expect(res.body.short_name).toBe('Behrtio');
+    expect(res.body.name).toBe('Behrtio Osteon');
+    expect(res.body.display).toBe('standalone');
+    expect(res.body.start_url).toBe('/?t=' + token);
+    expect(res.body.icons[0].src).toBe('/tokenizer/pc-images/behrtio.webp');
+    db.close();
+  });
+
+  it('GET /api/manifest com token inválido responde 401', async () => {
+    const db = createDb(':memory:');
+    const app = createApp({ db, syncSecret: SECRET, sse: createSseHub() });
+    const res = await request(app).get('/api/manifest?t=nope');
+    expect(res.status).toBe(401);
+    db.close();
   });
 });
 
