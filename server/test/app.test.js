@@ -274,8 +274,9 @@ describe('GET /api/manifest', () => {
     const res = await request(app).get('/api/icon?t=' + token);
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('image/svg+xml');
-    expect(res.text).toContain('<svg');
-    expect(res.text).toContain('/tokenizer/pc-images/behrtio.webp');
+    const svg = res.text || (res.body && res.body.toString ? res.body.toString() : '');
+    expect(svg).toContain('<svg');
+    expect(svg).toContain('/tokenizer/pc-images/behrtio.webp');
     db.close();
   });
 
