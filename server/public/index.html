@@ -88,8 +88,18 @@
         + `.window-content{pointer-events:none}`
         + `.window-content .tabs,.window-content .tabs .item,.window-content nav.sheet-tabs,.window-content nav.sheet-tabs .item{pointer-events:auto;cursor:pointer}`
         + `.window-content .item .item-summary{display:block !important}`
-        // Mobile (<900px): largura total + reflui o Detalhes em coluna única → texto no tamanho real, legível.
-        + `@media (max-width:899px){body > *{width:100% !important}.window-content .tab.attributes{flex-direction:column !important}.window-content .attributes-mid,.window-content .attributes-right{flex:1 1 100% !important;width:100% !important;max-width:100% !important}.window-content .sheet-header{flex-wrap:wrap !important}}`;
+        // Mobile (<900px): largura total + reflui em coluna única e DEIXA os flex encolherem
+        // (min-width:0 — senão estouram a largura e geram scroll horizontal). Auto-ajusta a qualquer tela.
+        + `@media (max-width:899px){`
+          + `body > *{width:100% !important}`
+          + `.window-content,.window-content form,.window-content .sheet-body,.window-content .tab,.window-content .flexrow,.window-content .flexcol{min-width:0 !important;max-width:100% !important}`
+          + `.window-content .tab.attributes{flex-direction:column !important}`
+          + `.window-content .attributes-mid,.window-content .attributes-right{flex:1 1 100% !important;width:100% !important;max-width:100% !important;min-width:0 !important}`
+          + `.window-content .ability-scores{flex-wrap:wrap !important}`
+          + `.window-content .ability-scores .ability{flex:1 1 30% !important;min-width:0 !important}`
+          + `.window-content .skill,.window-content .skill .item-name,.window-content .item,.window-content .item .item-name{min-width:0 !important}`
+          + `.window-content .sheet-header,.window-content .attributes.summary{flex-wrap:wrap !important}`
+        + `}`;
       // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
       // > .window-content) vindo da captura.
       return `<!doctype html><html lang="pt-br"><head><meta charset="utf-8">`
