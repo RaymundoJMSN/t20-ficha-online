@@ -106,7 +106,9 @@
         + `body{margin:0}`
         + `.app.tormenta20.sheet.actor{width:900px;max-width:100%;margin:0 auto}`
         + `.app.tormenta20.sheet.actor .window-content{background-image:url(${ORIGIN}/ui/parchment.jpg)}`
-        + `.window-content input,.window-content select,.window-content textarea,.window-content button{pointer-events:none}`
+        // Read-only: mata hover/click-feel em tudo; reabilita só as abas (navegação).
+        + `.window-content{pointer-events:none}`
+        + `.window-content .tabs,.window-content .tabs .item,.window-content nav.sheet-tabs,.window-content nav.sheet-tabs .item{pointer-events:auto;cursor:pointer}`
         + `.window-content .item .item-summary{display:block !important}`;
       // `html` já é o wrapper completo (.app.window-app.tormenta20.sheet.actor.<tipo>.tabbed.themed.theme-light
       // > .window-content) vindo da captura.
