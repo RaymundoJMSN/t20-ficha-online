@@ -36,19 +36,6 @@ Hooks.once('init', () => {
   ]);
 });
 
-function actorFromItem(item) {
-  const parent = item?.parent;
-  return parent?.documentName === 'Actor' ? parent : null;
-}
-
-function actorFromEffect(effect) {
-  const parent = effect?.parent;
-  if (!parent) return null;
-  if (parent.documentName === 'Actor') return parent;
-  if (parent.documentName === 'Item' && parent.parent?.documentName === 'Actor') return parent.parent;
-  return null;
-}
-
 // Injeta um botão "sincronizar" no header da ficha (ao lado do X). GM only.
 // Publicado -> re-sincroniza (mesmo link). Não publicado -> publica + sincroniza + copia o link.
 function injectSyncButton(sheet, html) {
@@ -98,13 +85,9 @@ function injectSyncButton(sheet, html) {
   else header.appendChild(btn);
 }
 
-Hooks.on('updateActor', (actor) => syncIfPublished(actor));
-Hooks.on('createItem', (item) => { const a = actorFromItem(item); if (a) syncIfPublished(a); });
-Hooks.on('updateItem', (item) => { const a = actorFromItem(item); if (a) syncIfPublished(a); });
-Hooks.on('deleteItem', (item) => { const a = actorFromItem(item); if (a) syncIfPublished(a); });
-Hooks.on('createActiveEffect', (effect) => { const a = actorFromEffect(effect); if (a) syncIfPublished(a); });
-Hooks.on('updateActiveEffect', (effect) => { const a = actorFromEffect(effect); if (a) syncIfPublished(a); });
-Hooks.on('deleteActiveEffect', (effect) => { const a = actorFromEffect(effect); if (a) syncIfPublished(a); });
+// NÃO sincroniza mais a cada mudança (isso capturava a ficha DURANTE a edição e podia interferir
+// no save do Foundry). Agora sincroniza só quando a ficha FECHA (edição concluída) + no botão do
+// header/painel. Os hooks 'close<SheetClass>' são registrados no 'ready' (dependem das classes).
 Hooks.on('deleteActor', (actor) => forgetActor(actor.id));
 
 Hooks.once('ready', async () => {
@@ -125,6 +108,8 @@ Hooks.once('ready', async () => {
       if (name && !registered.has(name)) {
         registered.add(name);
         Hooks.on('render' + name, injectSyncButton);
+        // Sincroniza ao FECHAR a ficha (usuário terminou de editar — captura segura, fora do save).
+        Hooks.on('close' + name, (sheet) => { const a = sheet?.actor; if (a) syncIfPublished(a); });
       }
     }
   }
