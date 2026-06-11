@@ -91,6 +91,10 @@
         // Read-only: mata hover/click-feel em tudo; reabilita só as abas (navegação).
         + `.window-content{pointer-events:none}`
         + `.window-content .tabs,.window-content .tabs .item,.window-content nav.sheet-tabs,.window-content nav.sheet-tabs .item{pointer-events:auto;cursor:pointer}`
+        // sem flash azul de toque no celular (tap highlight) nas abas/tudo.
+        + `*,.window-content *{-webkit-tap-highlight-color:transparent}`
+        // botões de criar item/poder/magia: edição pura — fora da ficha read-only (vazavam no inventário).
+        + `.window-content a.item-control.item-create,.window-content .item-controls a.item-dialog,.window-content .effect-control[data-action="create"]{display:none !important}`
         + `.window-content .item .item-summary{display:block !important}`
         // Mobile (<900px): largura total + reflui em coluna única e DEIXA os flex encolherem
         // (min-width:0 — senão estouram a largura e geram scroll horizontal). Auto-ajusta a qualquer tela.
