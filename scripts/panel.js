@@ -23,7 +23,6 @@ export class PanelApp extends HandlebarsApplicationMixin(ApplicationV2) {
       revoke: this.#onRevoke,
       toggleAll: this.#onToggleAll,
       resync: this.#onResync,
-      'copy-link': this.#onCopyLink,
     },
   };
 
@@ -134,15 +133,4 @@ export class PanelApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  /** @this {PanelApp} */
-  static async #onCopyLink(event, target) {
-    const actor = game.actors.get(target.dataset.actorId);
-    const link = actor && game.modules.get(MODULE_ID).api.getMagicLink(actor);
-    if (link) {
-      await navigator.clipboard.writeText(link);
-      ui.notifications?.info('Link copiado.');
-    } else {
-      ui.notifications?.warn('Personagem sem link — publique primeiro.');
-    }
-  }
 }
