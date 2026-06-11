@@ -47,7 +47,13 @@ export async function captureActorSheetHTML(actor) {
         const c = getComputedStyle(el);
         let s = '';
         for (const p of TYPO) { const v = c.getPropertyValue(p); if (v) s += `${p}:${v};`; }
-        if (s) el.setAttribute('style', (el.getAttribute('style') || '') + s);
+        if (s) {
+          const existing = el.getAttribute('style') || '';
+          // garante ';' separador — o style inline do Foundry (ex.: background-image dos ícones)
+          // vem SEM ';' no fim; sem o separador a tipografia gruda e invalida a regra anterior.
+          const sep = existing.trim() && !existing.trim().endsWith(';') ? ';' : '';
+          el.setAttribute('style', existing + sep + s);
+        }
       }
       return host.firstElementChild.outerHTML;
   } catch (err) {
