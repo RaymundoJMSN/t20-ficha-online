@@ -24,6 +24,41 @@ export function createDb(path = ':memory:') {
     );
   `);
 
+  // Criador de ficha (site /criar): personagens em construção e a ficha final,
+  // por jogador (nome, sem senha — mesmo padrão dos outros sites do Ray).
+  sqlite.exec(`
+    CREATE TABLE IF NOT EXISTS criador (
+      id TEXT PRIMARY KEY,
+      jogador TEXT NOT NULL,
+      nome TEXT NOT NULL,
+      resumo TEXT NOT NULL DEFAULT '',
+      estado TEXT NOT NULL,
+      passo TEXT,
+      ficha TEXT,
+      criado_em INTEGER NOT NULL,
+      atualizado_em INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS criador_jogador ON criador (jogador);
+  `);
+  const listarCriadorStmt = sqlite.prepare(
+    `SELECT id, nome, resumo, passo, (ficha IS NOT NULL) AS tem_ficha, atualizado_em
+       FROM criador WHERE jogador = ? ORDER BY atualizado_em DESC`
+  );
+  const getCriadorStmt = sqlite.prepare(`SELECT * FROM criador WHERE id = ?`);
+  const upsertCriadorStmt = sqlite.prepare(`
+    INSERT INTO criador (id, jogador, nome, resumo, estado, passo, ficha, criado_em, atualizado_em)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      jogador = excluded.jogador,
+      nome = excluded.nome,
+      resumo = excluded.resumo,
+      estado = excluded.estado,
+      passo = excluded.passo,
+      ficha = COALESCE(excluded.ficha, criador.ficha),
+      atualizado_em = excluded.atualizado_em;
+  `);
+  const deleteCriadorStmt = sqlite.prepare(`DELETE FROM criador WHERE id = ?`);
+
   const upsertStmt = sqlite.prepare(`
     INSERT INTO characters (id, name, data, html, updated_at)
     VALUES (?, ?, ?, ?, ?)
@@ -105,6 +140,25 @@ export function createDb(path = ':memory:') {
         sqlite.exec('ROLLBACK');
         throw err;
       }
+    },
+    listarCriador(jogador) {
+      return listarCriadorStmt.all(jogador).map((r) => ({
+        id: r.id, nome: r.nome, resumo: r.resumo, passo: r.passo,
+        temFicha: Boolean(r.tem_ficha), atualizadoEm: r.atualizado_em,
+      }));
+    },
+    getCriador(id) {
+      const r = getCriadorStmt.get(id);
+      return r ? {
+        id: r.id, jogador: r.jogador, nome: r.nome, resumo: r.resumo, estado: r.estado,
+        passo: r.passo, ficha: r.ficha, criadoEm: r.criado_em, atualizadoEm: r.atualizado_em,
+      } : null;
+    },
+    upsertCriador({ id, jogador, nome, resumo, estado, passo, ficha, agora }) {
+      upsertCriadorStmt.run(id, jogador, nome, resumo, estado, passo ?? null, ficha ?? null, agora, agora);
+    },
+    deleteCriador(id) {
+      deleteCriadorStmt.run(id);
     },
     close() { sqlite.close(); },
   };

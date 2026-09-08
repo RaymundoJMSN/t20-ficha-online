@@ -196,6 +196,52 @@ export function createApp({ db, syncSecret, allowedOrigin, makeToken = defaultMa
     res.send(svg);
   });
 
+  // ── Criador de ficha (site /criar): personagens salvos por jogador ──────────
+  // Sem senha, de propósito (como o data-rpg): o nome é a chave. Um jogador só
+  // vê e mexe nos próprios; o id vem do site (aleatório, [A-Za-z0-9_-]).
+  const jogadorDe = (req) => String(req.query.jogador ?? req.body?.jogador ?? '').trim().slice(0, 60);
+  const idValido = (id) => /^[A-Za-z0-9_-]{4,40}$/.test(String(id));
+
+  app.get('/api/criador/personagens', (req, res) => {
+    const jogador = jogadorDe(req);
+    if (!jogador) return res.status(400).json({ error: 'jogador obrigatório' });
+    return res.json(db.listarCriador(jogador));
+  });
+
+  app.get('/api/criador/personagens/:id', (req, res) => {
+    const p = idValido(req.params.id) ? db.getCriador(req.params.id) : null;
+    if (!p || p.jogador !== jogadorDe(req)) return res.status(404).json({ error: 'não encontrado' });
+    return res.json(p);
+  });
+
+  app.put('/api/criador/personagens/:id', (req, res) => {
+    const jogador = jogadorDe(req);
+    const id = req.params.id;
+    const { nome, resumo, estado, passo, ficha } = req.body ?? {};
+    if (!jogador || !estado) return res.status(400).json({ error: 'jogador e estado obrigatórios' });
+    if (!idValido(id)) return res.status(400).json({ error: 'id inválido' });
+    const existente = db.getCriador(id);
+    if (existente && existente.jogador !== jogador) return res.status(403).json({ error: 'personagem de outro jogador' });
+    const texto = (v) => (v == null ? null : typeof v === 'string' ? v : JSON.stringify(v));
+    db.upsertCriador({
+      id, jogador,
+      nome: String(nome || 'Sem nome').slice(0, 80),
+      resumo: String(resumo ?? '').slice(0, 200),
+      estado: texto(estado),
+      passo: passo ? String(passo).slice(0, 40) : null,
+      ficha: texto(ficha),
+      agora: Date.now(),
+    });
+    return res.json({ ok: true, id });
+  });
+
+  app.delete('/api/criador/personagens/:id', (req, res) => {
+    const p = idValido(req.params.id) ? db.getCriador(req.params.id) : null;
+    if (!p || p.jogador !== jogadorDe(req)) return res.status(404).json({ error: 'não encontrado' });
+    db.deleteCriador(p.id);
+    return res.json({ ok: true });
+  });
+
   app.use((err, _req, res, _next) => {
     console.error(err);
     res.status(500).json({ error: 'internal error' });

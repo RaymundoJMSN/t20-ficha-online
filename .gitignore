@@ -4,3 +4,5 @@ node_modules/
 *.sqlite-wal
 .env
 *.log
+# Site do Criador de Ficha (build + despejo dos compêndios, texto Jambo): publicado por npm run deploy:site do outro repo
+server/public/criar/

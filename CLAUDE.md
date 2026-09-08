@@ -17,6 +17,10 @@ a partir do Foundry. Visão geral, decisões e roadmap: `docs/superpowers/specs/
 ## Comandos
 
 - Testes (da raiz do repo): `npx vitest run`
+- `/api/criador/personagens` (GET lista `?jogador=`, GET/PUT/DELETE `/:id`):
+  personagens do Criador de Ficha (site `/criar`, código em
+  `E:\rayna\Documents\Claude\Projects\Modulo Foundry Ficha`, `npm run
+  deploy:site` copia para `server/public/criar`). Tabela `criador` no SQLite.
 - Serviço local (dev): `cd server; node src/index.js`
 - Serviço em produção: roda como service Windows **T20Ficha** (NSSM, auto-start).
   Recarregar após mudar código do servidor: `nssm restart T20Ficha` (precisa Admin).
